@@ -6,7 +6,7 @@
 | `screws/` | 4 x M2.5 flat-head screws (M2.5 x 20, about 21 mm for full engagement) into 4 brass heat-set inserts in the front shell. No clips. | `screws/wlc_case_screws.3mf` (all parts on one plate) and STLs |
 | `snaps/` | 4 snap clips only. No screws or inserts. Pegs on the back posts locate the board and the front bosses clamp it. | `snaps/wlc_case_snaps.3mf` (all parts on one plate) and STLs |
 
-Each 3MF holds the back shell, front shell and two button pushers, laid out flat and print-ready for the Bambu H2D. The fit-test frame is a separate file, `wlc_fittest.stl`, in this folder (the same for both versions). Set CLOSURE and VARIANTS at the top of wlc_case.py to build other combinations ("both" = clips and screws).
+Each 3MF holds the back shell and front shell, laid out flat and print-ready for the Bambu H2D. There are no loose button parts: BOOT and RESET are flexure buttons built into the back shell. The fit-test frame is a separate file, `wlc_fittest.stl`, in this folder (the same for both versions). Set CLOSURE and VARIANTS at the top of wlc_case.py to build other combinations ("both" = clips and screws).
 
 
 Case for the Hosyond / LCDWiki ES3C28P 2.8" ESP32-S3 touch board with a LiPo, one MAX3232 DB9 module and a 40 x 28 x 10 mm speaker.
@@ -28,12 +28,11 @@ Length is 86 mm board + 30 mm module bay + walls. Depth stack (from the back): 2
 |---|---|---|---|
 | Front shell (bezel) | `wlc_<version>_front_shell.stl` | front face on the bed, walls up | 12.2 cm3 |
 | Back shell | `wlc_<version>_back_shell.stl` | outer back face on the bed, walls up | 22.6 cm3 |
-| BOOT pusher | `wlc_<version>_pusher_boot.stl` | head on the bed, pin up | 0.07 cm3 |
-| RESET pusher | `wlc_<version>_pusher_boot.stl` | same part, print a second one (both are in the 3MF) | 0.07 cm3 |
 | Fit test frame | `wlc_fittest.stl` (separate test print, not in the 3MF) | flat | 1.2 cm3 |
+| Flexure test coupon | `wlc_flex_test.stl` (separate test print, not in the 3MF) | plate on the bed | about 1 cm3 |
 
 Case total (shells + pushers): about 35 cm3 solid, about 43 g at full density. With 3 to 4 walls and 15 to 20% infill expect roughly 20 to 25 g. PLA, 0.2 mm layers, no supports, no brim needed.
-Need also: 4 x M2.5 heat-set inserts, 4 x M2.5x20 flat head screws.
+Need also: 6 x M2.5 heat-set inserts (4 case, 2 module), 4 x M2.5x20 flat head screws (screws version only), 2 x M2.5x6 screws for the module.
 
 Fit test: thin frame with the board outline pocket, 4 pins (3.0 mm) for the mounting holes, a USB-C notch and two pegs at BOOT/RESET. Print it first.
 
@@ -83,8 +82,17 @@ Assumed (all parameters):
 ## Module update (owner measured, with photos)
 - MAX3232 board 32 x 29 mm, 17 mm from the bottom of the solder pins to the top of the DB9 shell, DB9 about 7 mm past the board edge.
 - DB9 raised slightly so the 2.9 mm of solder pins under the module clear the back wall by 0.5 mm.
-- Two screw posts (5 mm OD, 2.1 mm pilot) for the module's corner holes at the header end, for M2.5 x 6 self-tapping screws. Hole position estimated from the photo: about 2.5 mm in from the edges.
+- Two heat-set insert posts (6.4 mm OD, 3.6 mm hole for an M2.5 x 4 insert) for the module's corner holes at the header end. Secure the module with 2 x M2.5 x 6 screws through its holes into the inserts. Hole position estimated from the photo: about 2.5 mm in from the edges. The module and DB9 opening sit 1.4 mm higher than before so the posts are tall enough for the inserts.
+- Backstop: a 2 mm wall across the bay right behind the module's far edge, rising 2 mm above its PCB, so plugging in a DB9 cable cannot push the module inward.
 - Jack-screw holes in the end wall widened to 5.8 mm so the module's hex posts pass through.
 - The 4-pin header points straight up. There is about 16 mm above the module board, so solder the wires to the pins (or use low-profile right-angle housings); standard Dupont housings on the straight pins are a tight fit.
 
 The official ES3C28P drawing and 3D model are not stored here. Download them from LCDWiki: https://www.lcdwiki.com/res/ES3C28P/ES3C28P_Size.pdf and https://www.lcdwiki.com/res/ES3C28P/ES3C28P_3D.zip
+
+## Buttons (flexure, no loose parts)
+BOOT and RESET are pressed through compliant tongues in the back wall. Each tongue is 5 x 9.5 mm, 1.0 mm thick (the wall is 2.0 mm), cut free on three sides by a 0.8 mm U-slot and hinged on the side toward the case centre. A 3 mm post (flared to 4.6 mm at the root) rises from the tongue to 0.2 mm below the switch. A small 2.5 mm dimple on the outside marks each button; its roof is the only overhang (a 2.5 mm bridge).
+Print `wlc_flex_test.stl` first to check the feel: it is one tongue and post in a small plate. If it is too stiff, lower `FLEX_T` or lengthen `FLEX_L`; if the post touches the switch at rest, raise `FLEX_GAP`.
+Set `BTN_MODE = "pusher"` in `wlc_case.py` to go back to separate pushers.
+
+## DB9 orientation
+The D-shell cut-out has its wide edge toward the front (screen) side, per the owner. Set `DB9_WIDE_SIDE = "back"` to reverse it.

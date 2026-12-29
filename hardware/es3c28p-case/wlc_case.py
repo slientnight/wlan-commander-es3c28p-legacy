@@ -66,12 +66,12 @@ CASE_R_IN = PCB_CORNER_R + CLR
 BAT_T, BAT_W, BAT_L = 8.0, 30.0, 40.0
 BAT_PAD = 1.5                # foam pad + swelling room
 BAT_CLR = 0.3
-BAT_V0 = 37.5                # battery start, from board bottom edge (clear of the 40 x 28 speaker)
+BAT_V0 = 39.5                # battery start, from board bottom edge (clear of the 40 x 28 speaker)
 
 # --- speaker: owner's speaker, 40 x 28 x 10 mm with rounded corners (measured) ---
 SPEAKER = True
 SPK_W, SPK_L, SPK_T, SPK_R = 40.0, 28.0, 10.0, 4.0  # X size, Y size, thickness, corner radius (radius assumed)
-SPK_V = 21.5                 # centre from board bottom edge: clear of the BOOT/RESET tubes and corner posts
+SPK_V = 23.0                 # centre from board bottom edge: clear of the BOOT/RESET tubes and corner posts
 SPK_H = 4.0                  # height of the locating frame around it
 SPK_CLR = 0.3
 SPK_RING_T = 1.2
@@ -96,15 +96,23 @@ MOD_H = MOD_PCB_T + MOD_SHELL_ABOVE_PCB   # PCB bottom to top of shell
 MOD_DB9_CENTER = 6.25        # DB9 centre above PCB top (flange 12.5 high / 2)
 DB9_CUT_W, DB9_CUT_H = 17.1, 8.8   # D-shell 16.9 x 8.4 + 0.2 clearance (assumed typical)
 DB9_SLOPE_DEG = 10.0
+# Owner: the D-shell was upside down for the way the module sits, so the wide edge faces the
+# front (screen) side. Set to "back" for the other way round.
+DB9_WIDE_SIDE = "front"
 # The module's hex jack-screw posts (4-40) stand proud of the flange beside the D-shell
 # (owner's photo), so the wall holes clear the hex (about 4.8 mm across corners + clearance).
 DB9_SCREW_SPACING, DB9_SCREW_D = 24.99, 5.8
 # Module mounting holes at the header-end corners (owner's photo; position and size estimated
 # from the photo, about 3 mm holes about 2.5 mm in from the edges). M2.5 self-tapping screws.
 MOD_HOLE_EDGE = 2.5          # hole centre from the side and far-end edges (estimated)
-MOD_POST_OD = 5.0
-MOD_PILOT_D = 2.1            # pilot for an M2.5 self-tapping screw
-MOD_PILOT_FLOOR = 0.6        # pilot goes this far into the back wall (leaves 1.4 mm of wall)
+# Owner: secure the module with M2.5 heat-set inserts and screws through its two holes.
+MOD_INSERT_L = 4.0           # same M2.5 insert as the case (4 mm long, 3.6 mm hole)
+MOD_INSERT_HOLE_D = 3.6
+MOD_POST_OD = 6.4
+MOD_POST_FLOOR = 0.8         # solid plastic under the insert bore
+# Owner: a backstop behind the module so plugging in a DB9 cable cannot push it inward.
+MOD_BACKSTOP_T = 2.0
+MOD_BACKSTOP_ABOVE_PCB = 2.0 # backstop rises this far above the module PCB top
 RJ45_CUT_W, RJ45_CUT_H = 12.2, 8.6            # 8P8C plug opening + clearance (non-default)
 EXT_SPARE = 2.0
 
@@ -137,6 +145,18 @@ SLIT_DEPTH_Z = 7.5
 
 # --- buttons ---
 BTN_H = 2.0                         # assumed tact switch height above the PCB back face
+# --- buttons: "flexure" = compliant tongue in the back wall with a long post (no loose parts);
+#               "pusher"  = separate printed pins in guide tubes (first draft)
+BTN_MODE = "flexure"
+FLEX_W = 5.0                 # tongue width (Y)
+FLEX_L = 9.5                 # tongue length from hinge to free end (X, pointing at the case centre)
+FLEX_TIP = 2.5               # tongue length past the button centre, at the free end
+FLEX_T = 1.0                 # tongue thickness (the back wall is 2.0)
+FLEX_SLOT = 0.8              # U-slot width around the tongue
+FLEX_POST_D = 3.0            # post diameter
+FLEX_POST_BASE_D = 4.6       # post flares to this at the tongue (stiffer root)
+FLEX_GAP = 0.2               # post tip to switch gap
+FLEX_DIMPLE_D = 2.5          # small locating dimple on the outside of each tongue
 PUSH_PIN_D, PUSH_GUIDE_D, PUSH_TUBE_OD = 2.7, 3.0, 5.0
 PUSH_HEAD_D, PUSH_HEAD_T, PUSH_CBORE_D, PUSH_TRAVEL = 5.0, 1.0, 5.4, 0.5
 PUSH_GAP = 0.2
@@ -175,7 +195,10 @@ X_OUT = X_IN + WALL
 Z_MID = (LID_T + Z_PLATE_IN) / 2
 # DB9 height: centred if possible, but high enough that the module's under-board pins clear the
 # back wall by 0.5 mm.
-PORT_Z = max(Z_MID, LID_T + MOD_PINS_BELOW + 0.5 + MOD_PCB_T + MOD_DB9_CENTER)
+PORT_Z = max(Z_MID,
+             LID_T + MOD_PINS_BELOW + 0.5 + MOD_PCB_T + MOD_DB9_CENTER,
+             # module posts must be tall enough for an M2.5 heat-set insert
+             LID_T + MOD_INSERT_L + MOD_POST_FLOOR + MOD_PCB_T + MOD_DB9_CENTER)
 
 
 def B(u, v):
@@ -233,8 +256,11 @@ def port_cutter():
         t = math.tan(math.radians(DB9_SLOPE_DEG))
         wn = w - 2 * h * t
         zc = PORT_Z
-        # wide side toward the back (-Z)
-        pts = [(-w / 2, zc - h / 2), (w / 2, zc - h / 2), (wn / 2, zc + h / 2), (-wn / 2, zc + h / 2)]
+        # D-shell trapezoid. DB9_WIDE_SIDE picks which way the wide edge faces.
+        if DB9_WIDE_SIDE == "back":
+            pts = [(-w / 2, zc - h / 2), (w / 2, zc - h / 2), (wn / 2, zc + h / 2), (-wn / 2, zc + h / 2)]
+        else:
+            pts = [(-wn / 2, zc - h / 2), (wn / 2, zc - h / 2), (w / 2, zc + h / 2), (-w / 2, zc + h / 2)]
         parts.append(prism_xz(pts, y0, y1))
         for s in (-1, 1):
             parts.append(prism_xz(teardrop(s * DB9_SCREW_SPACING / 2, PORT_Z, DB9_SCREW_D / 2), y0, y1))
@@ -276,6 +302,54 @@ def board_hole_xy():
 
 
 # ============================ BACK SHELL ============================
+def flexure_parts(x, y):
+    """Tongue region, U-slot cutter, inside thinning cutter and post for one button.
+    The tongue runs from its hinge (toward the case centre) to a free end just past the button."""
+    d = -1.0 if x > 0 else 1.0                 # direction from the button toward the centre
+    x_tip = x - d * FLEX_TIP                   # free end, outboard of the button
+    x_hinge = x + d * (FLEX_L - FLEX_TIP)      # hinge line, inboard
+    xa, xb = sorted((x_tip, x_hinge))
+    y0, y1 = y - FLEX_W / 2, y + FLEX_W / 2
+    sl = FLEX_SLOT
+    # U-slot: both long sides and the free end, open at the hinge
+    if d < 0:   # button on the +X side, free end at larger X
+        slot = (box(xa - 0.01, xb + sl, y1, y1 + sl, -1, LID_T + 0.5) +
+                box(xa - 0.01, xb + sl, y0 - sl, y0, -1, LID_T + 0.5) +
+                box(xb, xb + sl, y0 - sl, y1 + sl, -1, LID_T + 0.5))
+    else:       # button on the -X side, free end at smaller X
+        slot = (box(xa - sl, xb + 0.01, y1, y1 + sl, -1, LID_T + 0.5) +
+                box(xa - sl, xb + 0.01, y0 - sl, y0, -1, LID_T + 0.5) +
+                box(xa - sl, xa, y0 - sl, y1 + sl, -1, LID_T + 0.5))
+    thin = box(xa, xb, y0, y1, FLEX_T, LID_T + 0.5)          # thin the tongue from the inside
+    z_btn = Z_SPLIT - BTN_H
+    post = (cyl(x, y, FLEX_T - 0.01, FLEX_T + 1.2, FLEX_POST_BASE_D / 2, FLEX_POST_D / 2) +
+            cyl(x, y, FLEX_T + 1.19, z_btn - FLEX_GAP, FLEX_POST_D / 2))
+    dimple = cyl(x, y, -1, 0.4, FLEX_DIMPLE_D / 2)            # small dent on the outside face
+    return slot, thin, post, dimple
+
+
+def add_flexures(lid):
+    for uv in (BOOT_UV, RESET_UV):
+        x, y = B(*uv)
+        slot, thin, post, dimple = flexure_parts(x, y)
+        lid = lid - slot - thin - dimple
+        lid = lid + post
+    return lid
+
+
+def build_flex_test():
+    """Test coupon: a 2 mm plate with one flexure and its full-length post, plus a low rim."""
+    x, y = 0.0, 0.0
+    w, l = 24.0, 18.0
+    plate = box(-w / 2, w / 2, -l / 2, l / 2, 0, LID_T)
+    rim = box(-w / 2, w / 2, -l / 2, l / 2, 0, LID_T + 3.0) - box(-w / 2 + 1.6, w / 2 - 1.6, -l / 2 + 1.6, l / 2 - 1.6, LID_T - 0.01, LID_T + 4)
+    m = plate + rim
+    # flexure with its hinge toward -X, as on the +X (RESET) button
+    xs = FLEX_L / 2 - FLEX_TIP
+    slot, thin, post, dimple = flexure_parts(xs + 0.0001, y)
+    return (m - slot - thin - dimple + post).translate([0, 0, 0])
+
+
 def build_back():
     outer = slab(rrect(2 * X_OUT, Y_OUT, CASE_R_IN + WALL, 0, Y_OUT / 2), 0, Z_LAP)
     interior = rrect(2 * X_IN, Y_IN1 - Y_IN0, CASE_R_IN, 0, (Y_IN0 + Y_IN1) / 2)
@@ -332,14 +406,18 @@ def build_back():
                 if (hx / ax) ** 2 + (hy / ay) ** 2 <= 1.0:
                     lid = lid - cyl(sx_ + hx, sy_ + hy, -1, LID_T + 0.5, 0.9)
 
-    # button guide tubes + counterbored holes
-    for uv in (BOOT_UV, RESET_UV):
-        x, y = B(*uv)
-        z_btn = Z_SPLIT - BTN_H
-        lid = lid + cyl(x, y, LID_T - 0.01, z_btn - PUSH_GAP - 1.0, PUSH_TUBE_OD / 2)
-        lid = lid - cyl(x, y, -1, Z_SPLIT, PUSH_GUIDE_D / 2)
-        rs = PUSH_CBORE_D / 2
-        lid = lid - cyl(x, y, -1, 0.4, rs) - cyl(x, y, 0.4 - 0.001, 0.4 + (rs - PUSH_GUIDE_D / 2), rs, PUSH_GUIDE_D / 2)
+    # buttons
+    if BTN_MODE == "flexure":
+        lid = add_flexures(lid)
+    else:
+        # button guide tubes + counterbored holes
+        for uv in (BOOT_UV, RESET_UV):
+            x, y = B(*uv)
+            z_btn = Z_SPLIT - BTN_H
+            lid = lid + cyl(x, y, LID_T - 0.01, z_btn - PUSH_GAP - 1.0, PUSH_TUBE_OD / 2)
+            lid = lid - cyl(x, y, -1, Z_SPLIT, PUSH_GUIDE_D / 2)
+            rs = PUSH_CBORE_D / 2
+            lid = lid - cyl(x, y, -1, 0.4, rs) - cyl(x, y, 0.4 - 0.001, 0.4 + (rs - PUSH_GUIDE_D / 2), rs, PUSH_GUIDE_D / 2)
 
     # module cradle (corner stops) at the top end
     mx0, mx1 = -MOD_W / 2 - 0.3, MOD_W / 2 + 0.3
@@ -352,11 +430,13 @@ def build_back():
     lid = lid + box(mx1, mx1 + 1.2, my0, my1, LID_T - 0.01, pcb_top + 1.0)
     for sx in (-1, 1):
         lid = lid + box(sx * (MOD_W / 2 - 3.0) - 3.0, sx * (MOD_W / 2 - 3.0) + 3.0, my0, my1, LID_T - 0.01, pcb_bot)
-    # screw posts for the module's two mounting holes (header end corners, from the owner's photo)
+    # heat-set insert posts for the module's two mounting holes (header end corners, from the photo)
     for sx in (-1, 1):
         px, py = sx * (MOD_W / 2 - MOD_HOLE_EDGE), my0 + 0.2 + MOD_HOLE_EDGE
         lid = lid + cyl(px, py, LID_T - 0.01, pcb_bot, MOD_POST_OD / 2)
-        lid = lid - cyl(px, py, LID_T - MOD_PILOT_FLOOR, pcb_bot + 0.1, MOD_PILOT_D / 2)
+        lid = lid - cyl(px, py, pcb_bot - MOD_INSERT_L - 0.6, pcb_bot + 0.1, MOD_INSERT_HOLE_D / 2)
+    # backstop: full-width wall just behind the module's far edge
+    lid = lid + box(mx0 - 1.2, mx1 + 1.2, my0 - MOD_BACKSTOP_T, my0, LID_T - 0.01, pcb_top + MOD_BACKSTOP_ABOVE_PCB)
 
     # lanyard tube
     lid = lid + lanyard_tube(LID_T - 0.01, Z_SPLIT)
@@ -618,15 +698,17 @@ def build_variant(variant):
     os.makedirs(out, exist_ok=True)
     back = build_back()
     front = build_front()
-    boot = build_pusher()
     fit = build_fittest()
     parts = {
         "back_shell": back,
         "front_shell": flip_for_print(front),
-        "pusher_boot": boot,
-        "pusher_reset": boot,
-        "fittest": fit,
     }
+    if BTN_MODE == "pusher":
+        boot = build_pusher()
+        parts["pusher_boot"] = boot
+        parts["pusher_reset"] = boot
+    parts["fittest"] = fit
+    parts["flex_test"] = build_flex_test()
     rep = {"closure": variant}
     meshes = []
     for name, m in parts.items():
@@ -641,7 +723,7 @@ def build_variant(variant):
     # one 3MF with every part laid out on the plate
     # The fit-test frame is a separate test print, so it stays out of the case 3MF.
     scene = trimesh.Scene()
-    for name, m in plate_layout([(n, m) for n, m in meshes if n != "fittest"]):
+    for name, m in plate_layout([(n, m) for n, m in meshes if n not in ("fittest", "flex_test")]):
         scene.add_geometry(m, node_name=name, geom_name=name)
     with open(os.path.join(out, f"wlc_case_{variant}.3mf"), "wb") as f:
         f.write(trimesh.exchange.threemf.export_3MF(scene))
