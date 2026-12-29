@@ -73,7 +73,7 @@ python -m esptool --chip esp32s3 --port COM27 --baud 460800 write_flash 0x10000 
 
 - **ES3C28P:** firmware and case tested on my board. Bluetooth, the touchscreen and the USB network on Windows 11 all work.
 - **ES3C35P:** tested on my board and works.
-- **Screens:** the test build 4 screen changes were not yet checked on a board.
+- **Screens:** the test build 4 screen changes were checked on the boards.
 - **Case:** printed and adjusted several times. The final version (flush DB9, 0.8 mm button gap, light pipe removed) was printed and tested.
 
 No further changes are planned here.
