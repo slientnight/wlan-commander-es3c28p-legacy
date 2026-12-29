@@ -4,7 +4,7 @@
   "overhang_area_mm2": 9.79,
   "of_which_horizontal_mm2": 9.79,
   "bed_contact_mm2": 6375.9,
-  "volume_mm3": 27960.0,
+  "volume_mm3": 27950.0,
   "size_mm": [
    54.6,
    122.6,
@@ -16,7 +16,7 @@
   "overhang_area_mm2": 0.0,
   "of_which_horizontal_mm2": 0.0,
   "bed_contact_mm2": 3917.3,
-  "volume_mm3": 13281.0,
+  "volume_mm3": 13260.0,
   "size_mm": [
    54.6,
    122.6,
