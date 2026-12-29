@@ -639,8 +639,9 @@ def build_variant(variant):
         rep[name] = r
         meshes.append((name, tm))
     # one 3MF with every part laid out on the plate
+    # The fit-test frame is a separate test print, so it stays out of the case 3MF.
     scene = trimesh.Scene()
-    for name, m in plate_layout(meshes):
+    for name, m in plate_layout([(n, m) for n, m in meshes if n != "fittest"]):
         scene.add_geometry(m, node_name=name, geom_name=name)
     with open(os.path.join(out, f"wlc_case_{variant}.3mf"), "wb") as f:
         f.write(trimesh.exchange.threemf.export_3MF(scene))

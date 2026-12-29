@@ -6,7 +6,7 @@
 | `screws/` | 4 x M2.5 flat-head screws (M2.5 x 20, about 21 mm for full engagement) into 4 brass heat-set inserts in the front shell. No clips. | `screws/wlc_case_screws.3mf` (all parts on one plate) and STLs |
 | `snaps/` | 4 snap clips only. No screws or inserts. Pegs on the back posts locate the board and the front bosses clamp it. | `snaps/wlc_case_snaps.3mf` (all parts on one plate) and STLs |
 
-Each 3MF holds the back shell, front shell, two button pushers and the fit-test frame, laid out flat and print-ready for the Bambu H2D. Delete the fit-test frame from the plate if you have already printed one. Set CLOSURE and VARIANTS at the top of wlc_case.py to build other combinations ("both" = clips and screws).
+Each 3MF holds the back shell, front shell and two button pushers, laid out flat and print-ready for the Bambu H2D. The fit-test frame is a separate file, `wlc_fittest.stl`, in this folder (the same for both versions). Set CLOSURE and VARIANTS at the top of wlc_case.py to build other combinations ("both" = clips and screws).
 
 
 Case for the Hosyond / LCDWiki ES3C28P 2.8" ESP32-S3 touch board with a LiPo, one MAX3232 DB9 module and a 40 x 28 x 10 mm speaker.
@@ -30,7 +30,7 @@ Length is 86 mm board + 30 mm module bay + walls. Depth stack (from the back): 2
 | Back shell | `wlc_<version>_back_shell.stl` | outer back face on the bed, walls up | 22.6 cm3 |
 | BOOT pusher | `wlc_<version>_pusher_boot.stl` | head on the bed, pin up | 0.07 cm3 |
 | RESET pusher | `wlc_<version>_pusher_boot.stl` | same part, print a second one (both are in the 3MF) | 0.07 cm3 |
-| Fit test frame | `wlc_<version>_fittest.stl` | flat | 1.2 cm3 |
+| Fit test frame | `wlc_fittest.stl` (separate test print, not in the 3MF) | flat | 1.2 cm3 |
 
 Case total (shells + pushers): about 35 cm3 solid, about 43 g at full density. With 3 to 4 walls and 15 to 20% infill expect roughly 20 to 25 g. PLA, 0.2 mm layers, no supports, no brim needed.
 Need also: 4 x M2.5 heat-set inserts, 4 x M2.5x20 flat head screws.
