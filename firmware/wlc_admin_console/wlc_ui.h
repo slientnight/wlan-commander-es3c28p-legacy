@@ -8,7 +8,7 @@
  * nothing, so the main firmware does not need #if guards around them.
  *
  * Safety rules (docs/es3c28p-ui-decisions.md): the screen shows status and
- * public pairing data only. It never shows or changes keys, passwords,
+ * public login addresses only. It never shows or changes keys, passwords,
  * Wi-Fi/mesh secrets or the security tier.
  */
 

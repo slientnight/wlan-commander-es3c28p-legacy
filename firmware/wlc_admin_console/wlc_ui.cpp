@@ -1014,7 +1014,7 @@ void build_overlays() {
 }
 
 // ---------------------------------------------------------------------------
-// Pairing / login QR overlay
+// Login QR overlay
 // ---------------------------------------------------------------------------
 lv_obj_t* g_qr_overlay = nullptr;
 lv_obj_t* g_qr = nullptr;
@@ -1023,9 +1023,6 @@ lv_obj_t* g_qr_caption = nullptr;
 lv_obj_t* g_qr_countdown = nullptr;
 uint32_t g_qr_opened_ms = 0;
 
-// Same compact payload the browser provisioner puts in its pairing QR
-// (web-installer/scripts/wlc-s3-provision.mjs buildCompactPairingPayload).
-// Every field is public: no keys or secrets.
 std::string json_escape(const std::string& in) {
   std::string out;
   for (char c : in) {
@@ -1035,12 +1032,6 @@ std::string json_escape(const std::string& in) {
   return out;
 }
 
-std::string pairing_payload(const wlc::ui::Snapshot& s) {
-  return std::string("{\"v\":1,\"serial\":\"") + json_escape(s.serial) +
-         "\",\"hostname\":\"" + json_escape(s.hostname) +
-         "\",\"ssh_fingerprint\":\"" + json_escape(s.ssh_fingerprint) +
-         "\",\"deployment_mode\":\"" + json_escape(s.deployment_mode) + "\"}";
-}
 
 void open_qr(const std::string& payload, const std::string& title, const std::string& caption) {
   if (!g_qr_overlay) return;
@@ -1337,7 +1328,6 @@ lv_obj_t* g_conn_usb = nullptr;
 lv_obj_t* g_conn_net = nullptr;
 lv_obj_t* g_conn_ssh = nullptr;
 lv_obj_t* g_conn_qr_note = nullptr;
-lv_obj_t* g_conn_qr_btn = nullptr;
 lv_obj_t* g_conn_ssh_qr_btn = nullptr;
 lv_obj_t* g_conn_web_qr_btn = nullptr;
 
@@ -1351,10 +1341,6 @@ std::string login_ip(const wlc::ui::Snapshot& s) {
   return s.active_ip;
 }
 
-void on_pairing_qr(lv_event_t*) {
-  if (!g_last.provisioned) return;  // inert until set up; the note beside it explains
-  open_qr(pairing_payload(g_last), "Scan in WLAN Commander", g_last.hostname);
-}
 
 void on_ssh_qr(lv_event_t*) {
   const std::string ip = login_ip(g_last);
@@ -1685,7 +1671,7 @@ void open_setup_page(lv_event_t*);
 void open_mode_page(lv_event_t*) {
   lv_obj_t* b = open_sub("Connection mode");
   make_label(b, &lv_font_montserrat_16, kMuted,
-             "Wi-Fi names and passwords are set on the setup page, not here. Changes need a BOOT button press.");
+             "Hotspot and Wi-Fi names and passwords are set in the WLAN Commander app, not here. Changes need a BOOT button press.");
   const std::string& m = g_last.deployment_mode;
   make_row(b, m == "usb_ble" ? LV_SYMBOL_OK " Bluetooth and cable" : "Bluetooth and cable", on_mode_ble);
   make_label(b, &lv_font_montserrat_16, kMuted, "Wi-Fi off.");
@@ -1694,14 +1680,14 @@ void open_mode_page(lv_event_t*) {
   if (g_last.hotspot_ready) {
     make_label(b, &lv_font_montserrat_16, kMuted, ("Network " + g_last.ap_ssid).c_str());
   } else {
-    make_label(b, &lv_font_montserrat_16, kWarn, "Not set up yet. Set it up on a computer. Tap for steps.");
+    make_label(b, &lv_font_montserrat_16, kWarn, "Not set up yet. Set it up in the WLAN Commander app. Tap for steps.");
   }
   std::string wf = std::string(m == "lan_oob" ? LV_SYMBOL_OK " " : "") + "Join Wi-Fi";
   make_row(b, wf.c_str(), g_last.wifi_ready ? on_mode_wifi : open_setup_page);
   if (g_last.wifi_ready) {
     make_label(b, &lv_font_montserrat_16, kMuted, ("Network " + g_last.sta_ssid).c_str());
   } else {
-    make_label(b, &lv_font_montserrat_16, kWarn, "Not set up yet. Set it up on a computer. Tap for steps.");
+    make_label(b, &lv_font_montserrat_16, kWarn, "Not set up yet. Set it up in the WLAN Commander app. Tap for steps.");
   }
 }
 
@@ -1755,30 +1741,35 @@ void open_info_page(lv_event_t*) {
   g_sub_refresh = refresh_info;
 }
 
-// ----- More: Setup and pairing -----
+// ----- More: Setup (points to the WLAN Commander app) -----
 lv_obj_t* g_setup_text = nullptr;
 void refresh_setup() {
   if (!g_setup_text) return;
   if (g_last.provisioned) {
-    set_text(g_setup_text, LV_SYMBOL_OK " Set up.\n\nTo add it to the app, tap Show pairing QR and scan it.");
+    set_text(g_setup_text,
+             LV_SYMBOL_OK " Set up.\n\n"
+             "To change the hotspot or Wi-Fi, open the WLAN Commander app, connect to this board "
+             "over Bluetooth, then go to Settings, Connection.\n\n"
+             "To log in, SSH to the address on the Conn tab.");
   } else {
     set_text(g_setup_text,
              "Not set up yet.\n\n"
-             "1. Plug USB-C into a computer.\n"
-             "2. Open the setup page in Chrome or Edge. Tap Show setup link to scan it.\n"
-             "3. Run only Provision. Pick the USB role for a laptop or phone (198.18.42.1), not USB host.\n"
-             "4. Come back. Tap Show pairing QR.");
+             "1. Open the WLAN Commander app on your phone.\n"
+             "2. Connect to this board over Bluetooth.\n"
+             "3. In Settings, Connection, pick its own hotspot or your Wi-Fi and enter the name and password there.\n"
+             "4. Then SSH in. The Conn tab shows the address.");
   }
 }
 void open_setup_page(lv_event_t*) {
-  lv_obj_t* b = open_sub("Setup and pairing");
+  lv_obj_t* b = open_sub("Setup");
   g_setup_text = make_label(b, &lv_font_montserrat_20, kText, "");
   refresh_setup();
   g_sub_refresh = refresh_setup;
-  make_label(b, &lv_font_montserrat_16, kMuted, ("Serial " + g_last.serial).c_str());
-  if (!g_last.provisioned) make_button(b, "Show setup link", on_setup_link);
-  lv_obj_t* q = make_button(b, "Show pairing QR", on_pairing_qr);
-  set_button_inactive(q, !g_last.provisioned);
+  make_label(b, &lv_font_montserrat_16, kMuted, ("Board name " + g_last.hostname + "\nSerial " + g_last.serial).c_str());
+  if (!g_last.provisioned) {
+    make_label(b, &lv_font_montserrat_16, kMuted, "No phone? You can also set it up from a computer.");
+    make_button(b, "Show computer setup link", on_setup_link);
+  }
 }
 
 // ----- More: Calibrate, Reboot -----
@@ -1973,10 +1964,9 @@ void build_ui() {
   g_conn_net = make_label(conn, &lv_font_montserrat_20, kText, "");
   make_heading(conn, "SSH");
   g_conn_ssh = make_label(conn, &lv_font_montserrat_20, kText, "");
-  g_conn_qr_note = make_row(conn, "Set up first. Open setup steps " LV_SYMBOL_RIGHT, open_setup_page);
+  g_conn_qr_note = make_row(conn, "Not set up yet. Setup steps " LV_SYMBOL_RIGHT, open_setup_page);
   lv_obj_set_style_text_color(lv_obj_get_child(g_conn_qr_note, 0), kWarn, 0);
   lv_obj_set_style_text_font(lv_obj_get_child(g_conn_qr_note, 0), &lv_font_montserrat_16, 0);
-  g_conn_qr_btn = make_button(conn, "Show pairing QR", on_pairing_qr);
   g_conn_ssh_qr_btn = make_button(conn, "SSH login QR", on_ssh_qr);
   g_conn_web_qr_btn = make_button(conn, "Browser console QR", on_web_qr);
 
@@ -1988,7 +1978,7 @@ void build_ui() {
   make_row(more, LV_SYMBOL_BLUETOOTH "  Bluetooth range", open_ble_page);
   make_row(more, LV_SYMBOL_EYE_OPEN "  Status light", open_led_page);
   make_row(more, LV_SYMBOL_LIST "  Device info", open_info_page);
-  make_row(more, LV_SYMBOL_SETTINGS "  Setup and pairing", open_setup_page);
+  make_row(more, LV_SYMBOL_SETTINGS "  Setup", open_setup_page);
   make_row(more, LV_SYMBOL_EDIT "  Calibrate touch", on_calibrate);
   make_label(more, &lv_font_montserrat_16, kMuted,
              "If taps land in the wrong place, hold a finger on the screen for 8 seconds.");
@@ -2406,7 +2396,6 @@ void update(const Snapshot& s) {
     set_text(g_conn_ssh, "Off until set up");
   }
   show(g_conn_qr_note, !s.provisioned);
-  set_button_inactive(g_conn_qr_btn, !s.provisioned);
   const bool have_ip = s.provisioned && !login_ip(s).empty();
   show(g_conn_ssh_qr_btn, have_ip);
   show(g_conn_web_qr_btn, have_ip && s.web_console_enabled);
