@@ -86,7 +86,7 @@ N_PORTS = 1
 # past the board edge (a D-sub nose is about 6 mm), so the nose passes through the end wall.
 MOD_W = 32.0                 # board width along the DB9 flange (measured)
 MOD_BOARD_L = 29.0           # board length (measured)
-MOD_FLANGE_PAST = 1.0        # flange face past the board edge (assumed from the 7 mm overhang)
+MOD_FLANGE_PAST = 0.0        # flange face is flush with the board's front edge (owner's side photo)
 MOD_L_IN = MOD_BOARD_L + MOD_FLANGE_PAST   # flange face to far board end, inside the case
 MOD_TOTAL_H = 17.0           # bottom of pins to top of DB9 shell (measured)
 MOD_PCB_T = 1.6
@@ -102,6 +102,12 @@ DB9_WIDE_SIDE = "front"
 # The module's hex jack-screw posts (4-40) stand proud of the flange beside the D-shell
 # (owner's photo), so the wall holes clear the hex (about 4.8 mm across corners + clearance).
 DB9_SCREW_SPACING, DB9_SCREW_D = 24.99, 5.8
+# Owner: behind the 2 mm wall the cable plug could not seat. The wall is cut to the module's
+# outline (board edge plus DB9 flange) so the module slides forward and its flange face sits
+# flush with the outside of the case: full D-shell and hex-post length outside.
+DB9_FLUSH = True
+MOD_FLANGE_H = 12.5          # flange height above the module board (standard DE-9 flange)
+FLUSH_CLR = 0.3              # clearance around the board and flange in the wall cut
 # Module mounting holes at the header-end corners (owner's photo; position and size estimated
 # from the photo, about 3 mm holes about 2.5 mm in from the edges). M2.5 self-tapping screws.
 MOD_HOLE_SPACING = 26.5      # centre to centre across the module (measured)
@@ -123,7 +129,7 @@ MOD_TAB_POCKET_D = 3.5       # stubs are about 2.9 mm
 MOD_BACKSTOP_T = 2.0
 MOD_BACKSTOP_ABOVE_PCB = 2.0 # backstop rises this far above the module PCB top
 RJ45_CUT_W, RJ45_CUT_H = 12.2, 8.6            # 8P8C plug opening + clearance (non-default)
-EXT_SPARE = 2.0
+EXT_SPARE = 3.0              # keeps the case length unchanged now the flange is flush with the board
 
 # --- fasteners ---
 INSERT_OD, INSERT_L = 3.45, 4.0     # owner measured knurl 3.4 to 3.5 mm; length assumed 4
@@ -165,7 +171,7 @@ FLEX_T = 1.0                 # tongue thickness (the back wall is 2.0)
 FLEX_SLOT = 0.8              # U-slot width around the tongue
 FLEX_POST_D = 3.0            # post diameter
 FLEX_POST_BASE_D = 4.6       # post flares to this at the tongue (stiffer root)
-FLEX_GAP = 0.5               # post tip to switch gap (owner: 0.2 was really close, shortened 0.3)
+FLEX_GAP = 0.8               # post tip to switch gap (owner: 0.2 really close, 0.5 still a hair proud when closed)
 FLEX_DIMPLE_D = 2.5          # small locating dimple on the outside of each tongue
 PUSH_PIN_D, PUSH_GUIDE_D, PUSH_TUBE_OD = 2.7, 3.0, 5.0
 PUSH_HEAD_D, PUSH_HEAD_T, PUSH_CBORE_D, PUSH_TRAVEL = 5.0, 1.0, 5.4, 0.5
@@ -191,7 +197,7 @@ BULGE_TAPER = 5.0            # length of each sloped end
 # Owner: LED centre 20 mm from the connector-side edge, 45.5 mm from the USB end. The battery
 # is right under it, so a printed clear bar runs sideways in the gap between the battery and the
 # board and comes out flush in the wire-bulge wall, between the speaker and I2C plugs.
-LIGHT_PIPE = True
+LIGHT_PIPE = False           # owner: printed pipe did not carry enough light; removed (saddle, notch and part)
 LED_UV = (30.0, 45.5)        # front view (u from left, v from bottom)
 LP_EXIT_V = 43.0             # where the pipe leaves the side wall (speaker plug ~33-40, I2C ~46.5-53)
 LP_W, LP_H = 3.0, 2.5        # pipe cross-section
@@ -373,6 +379,11 @@ def port_cutter():
         parts.append(prism_xz(pts, y0, y1))
         for s in (-1, 1):
             parts.append(prism_xz(teardrop(s * DB9_SCREW_SPACING / 2, PORT_Z, DB9_SCREW_D / 2), y0, y1))
+        if DB9_FLUSH:
+            pcb_top = PORT_Z - MOD_DB9_CENTER
+            pcb_bot = pcb_top - MOD_PCB_T
+            parts.append(box(-MOD_W / 2 - FLUSH_CLR, MOD_W / 2 + FLUSH_CLR, y0, y1,
+                             pcb_bot - FLUSH_CLR, pcb_top + MOD_FLANGE_H + FLUSH_CLR))
     else:
         n = max(1, min(2, N_PORTS))
         for i in range(n):
@@ -529,7 +540,7 @@ def build_back():
 
     # module cradle (corner stops) at the top end
     mx0, mx1 = -MOD_W / 2 - 0.3, MOD_W / 2 + 0.3
-    my1 = Y_IN1 - 0.2
+    my1 = (Y_OUT - 0.2) if (JACK == "DB9" and DB9_FLUSH) else (Y_IN1 - 0.2)   # flange face
     my0 = my1 - MOD_L_IN - 0.2
     pcb_top = PORT_Z - MOD_DB9_CENTER
     pcb_bot = pcb_top - MOD_PCB_T
@@ -713,7 +724,8 @@ def envelopes():
     env["battery"] = bx(-BAT_W / 2, BAT_W / 2, Y_B0 + BAT_V0, Y_B0 + BAT_V0 + BAT_L,
                         Z_SPLIT - SMD_H - BAT_T, Z_SPLIT - SMD_H)
     pcb_top = PORT_Z - MOD_DB9_CENTER
-    env["MAX3232 module"] = bx(-MOD_W / 2, MOD_W / 2, Y_IN1 - MOD_L_IN - 0.2, Y_IN1 - 0.2,
+    fy = (Y_OUT - 0.2) if (JACK == "DB9" and DB9_FLUSH) else (Y_IN1 - 0.2)
+    env["MAX3232 module"] = bx(-MOD_W / 2, MOD_W / 2, fy - MOD_L_IN, fy,
                                pcb_top - MOD_PCB_T, pcb_top - MOD_PCB_T + MOD_H)
     if SPEAKER:
         sx_, sy_ = B(PCB_W / 2, SPK_V)
