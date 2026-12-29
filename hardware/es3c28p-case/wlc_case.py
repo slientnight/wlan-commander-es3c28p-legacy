@@ -173,9 +173,9 @@ LAN_SLOT_W, LAN_SLOT_L, LAN_WALL = 5.0, 12.0, 1.5
 # The expansion (IO14/21) and I2C plugs go in from the side, so their wires need room between
 # the board edge and the wall, then a path up past the mic corner to the MAX3232 header.
 BULGE = True
-BULGE_W = 4.0                # extra interior width beside the board edge (owner may measure)
+BULGE_W = 1.5                # extra interior width beside the board edge (owner: 1.5 mm is enough for the cable)
 BULGE_V0, BULGE_V1 = 44.0, 90.0   # full-width section, from board bottom edge (I2C 49.9, IO 67.75)
-BULGE_TAPER = 9.0            # length of each sloped end (about 24 degrees off the wall)
+BULGE_TAPER = 5.0            # length of each sloped end
 
 # --- misc ---
 MIC_HOLE_D, MIC_TUBE_OD = 2.0, 4.6

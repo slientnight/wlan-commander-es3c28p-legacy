@@ -14,9 +14,9 @@ Everything is parametric at the top of `wlc_case.py` (copy: `wlc_case.py.txt`).
 Run: `python wlc_case.py` in a venv with `pip install manifold3d trimesh numpy matplotlib lxml`. It writes the STLs, both PNGs and `report.json`.
 
 ## Size
-Outer: **54.6 x 122.6 x 25.3 mm** (W x L x D), 58.6 mm wide across the wire bulge. Wall 2.0 mm, 0.3 mm clearance around the board.
+Outer: **54.6 x 122.6 x 25.3 mm** (W x L x D), 56.1 mm wide across the wire bulge. Wall 2.0 mm, 0.3 mm clearance around the board.
 
-Wire bulge: the expansion (IO14/21) and I2C plugs go in from the side of the board, so the right-hand wall bulges out 4 mm from 44 mm to 90 mm above the board's bottom edge, with sloped ends. The wires run in that channel past the mic corner to the MAX3232 header. On the snaps version the upper right snap moves out with the bulge wall. Settings: `BULGE`, `BULGE_W`, `BULGE_V0`, `BULGE_V1`, `BULGE_TAPER`. See `preview_bulge_top.png`.
+Wire bulge: the expansion (IO14/21) and I2C plugs go in from the side of the board, so the right-hand wall bulges out 1.5 mm from 44 mm to 90 mm above the board's bottom edge, with sloped ends. The wires run in that channel past the mic corner to the MAX3232 header. On the snaps version the upper right snap moves out with the bulge wall. Settings: `BULGE`, `BULGE_W`, `BULGE_V0`, `BULGE_V1`, `BULGE_TAPER`. See `preview_bulge_top.png`.
 Length is 86 mm board + 30 mm module bay + walls. Depth stack (from the back): 2.0 back wall, 15.2 bay (4.7 SMD + 10.5 for the 10 mm speaker; the 8 mm battery has room to spare), 1.6 PCB, 4.3 LCD/touch stack, 0.2 gap, 2.0 front plate.
 
 ## Owner decisions applied
