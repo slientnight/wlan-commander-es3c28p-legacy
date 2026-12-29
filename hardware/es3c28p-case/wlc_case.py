@@ -104,7 +104,9 @@ DB9_WIDE_SIDE = "front"
 DB9_SCREW_SPACING, DB9_SCREW_D = 24.99, 5.8
 # Module mounting holes at the header-end corners (owner's photo; position and size estimated
 # from the photo, about 3 mm holes about 2.5 mm in from the edges). M2.5 self-tapping screws.
-MOD_HOLE_EDGE = 2.5          # hole centre from the side and far-end edges (estimated)
+MOD_HOLE_SPACING = 26.5      # centre to centre across the module (measured)
+MOD_HOLE_FROM_FLANGE = 26.3  # DB9 flange face to hole centres (measured)
+MOD_HOLE_D_MEAS = 2.8        # module hole size (measured): M2.5 screw passes
 # Owner: secure the module with M2.5 heat-set inserts and screws through its two holes.
 MOD_INSERT_L = 4.0           # same M2.5 insert as the case (4 mm long, 3.6 mm hole)
 MOD_INSERT_HOLE_D = 3.4      # same inserts as the case: knurl 3.4 to 3.5 mm
@@ -464,7 +466,7 @@ def build_back():
                         my0, my1, LID_T - 0.01, pcb_bot)
     # heat-set insert posts for the module's two mounting holes (header end corners, from the photo)
     for sx in (-1, 1):
-        px, py = sx * (MOD_W / 2 - MOD_HOLE_EDGE), my0 + 0.2 + MOD_HOLE_EDGE
+        px, py = sx * MOD_HOLE_SPACING / 2, my1 - MOD_HOLE_FROM_FLANGE
         lid = lid + cyl(px, py, LID_T - 0.01, pcb_bot, MOD_POST_OD / 2)
         lid = lid - cyl(px, py, pcb_bot - MOD_INSERT_L - 0.6, pcb_bot + 0.1, MOD_INSERT_HOLE_D / 2)
     # backstop: full-width wall just behind the module's far edge
