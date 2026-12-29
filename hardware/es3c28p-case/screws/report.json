@@ -1,10 +1,10 @@
 {
  "closure": "screws",
  "back_shell": {
-  "overhang_area_mm2": 43.99,
-  "of_which_horizontal_mm2": 43.99,
+  "overhang_area_mm2": 9.79,
+  "of_which_horizontal_mm2": 9.79,
   "bed_contact_mm2": 6450.7,
-  "volume_mm3": 26773.0,
+  "volume_mm3": 26639.0,
   "size_mm": [
    56.1,
    122.6,
@@ -16,7 +16,7 @@
   "overhang_area_mm2": 0.0,
   "of_which_horizontal_mm2": 0.0,
   "bed_contact_mm2": 3992.2,
-  "volume_mm3": 13534.0,
+  "volume_mm3": 13419.0,
   "size_mm": [
    56.1,
    122.6,

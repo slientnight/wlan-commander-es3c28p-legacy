@@ -90,13 +90,10 @@ MOD_FLANGE_PAST = 1.0        # flange face past the board edge (assumed from the
 MOD_L_IN = MOD_BOARD_L + MOD_FLANGE_PAST   # flange face to far board end, inside the case
 MOD_TOTAL_H = 17.0           # bottom of pins to top of DB9 shell (measured)
 MOD_PCB_T = 1.6
-# Owner's photo: the module mounts component side down. The DB9 shell hangs under the PCB,
-# the 4-pin header points down beside it, and solder stubs stick up from the top face.
-MOD_SHELL_BELOW_PCB = 12.5   # DB9 flange height under the PCB (typical)
-MOD_STUBS_ABOVE = MOD_TOTAL_H - MOD_PCB_T - MOD_SHELL_BELOW_PCB   # about 2.9 mm of solder stubs on top
-MOD_H = MOD_PCB_T + MOD_SHELL_BELOW_PCB   # bottom of shell to PCB top
-MOD_DB9_CENTER = 6.25        # DB9 centre below the PCB bottom face (flange 12.5 high / 2)
-MOD_FLOOR_CLR = 0.5          # DB9 shell to back-shell floor
+MOD_SHELL_ABOVE_PCB = 12.5   # DB9 flange height above the PCB top (typical)
+MOD_PINS_BELOW = MOD_TOTAL_H - MOD_PCB_T - MOD_SHELL_ABOVE_PCB   # about 2.9 mm of pins under the board
+MOD_H = MOD_PCB_T + MOD_SHELL_ABOVE_PCB   # PCB bottom to top of shell
+MOD_DB9_CENTER = 6.25        # DB9 centre above PCB top (flange 12.5 high / 2)
 DB9_CUT_W, DB9_CUT_H = 17.1, 8.8   # D-shell 16.9 x 8.4 + 0.2 clearance (assumed typical)
 DB9_SLOPE_DEG = 10.0
 # Owner: the D-shell was upside down for the way the module sits, so the wide edge faces the
@@ -117,8 +114,7 @@ MOD_POST_OD = 6.4
 MOD_POST_FLOOR = 0.8         # solid plastic under the insert bore
 # Owner: a backstop behind the module so plugging in a DB9 cable cannot push it inward.
 MOD_BACKSTOP_T = 2.0
-MOD_BACKSTOP_ABOVE_PCB = 0.0 # backstop top level with the module PCB top
-MOD_BACKSTOP_GAP = 16.0      # open middle of the backstop for the header wires
+MOD_BACKSTOP_ABOVE_PCB = 2.0 # backstop rises this far above the module PCB top
 RJ45_CUT_W, RJ45_CUT_H = 12.2, 8.6            # 8P8C plug opening + clearance (non-default)
 EXT_SPARE = 2.0
 
@@ -208,11 +204,12 @@ Y_IN1 = Y_BTOP + CLR + EXT
 Y_OUT = Y_IN1 + WALL
 X_OUT = X_IN + WALL
 Z_MID = (LID_T + Z_PLATE_IN) / 2
-# DB9 height: the shell sits just above the floor so the solder stubs on top of the module
-# clear the front plate.
-MOD_PCB_BOT = LID_T + MOD_FLOOR_CLR + MOD_SHELL_BELOW_PCB
-PORT_Z = MOD_PCB_BOT - MOD_DB9_CENTER
-assert MOD_PCB_BOT + MOD_PCB_T + MOD_STUBS_ABOVE + 1.0 <= Z_PLATE_IN, "module stubs hit the front plate"
+# DB9 height: centred if possible, but high enough that the module's under-board pins clear the
+# back wall by 0.5 mm.
+PORT_Z = max(Z_MID,
+             LID_T + MOD_PINS_BELOW + 0.5 + MOD_PCB_T + MOD_DB9_CENTER,
+             # module posts must be tall enough for an M2.5 heat-set insert
+             LID_T + MOD_INSERT_L + MOD_POST_FLOOR + MOD_PCB_T + MOD_DB9_CENTER)
 
 
 def B(u, v):
@@ -458,22 +455,23 @@ def build_back():
     mx0, mx1 = -MOD_W / 2 - 0.3, MOD_W / 2 + 0.3
     my1 = Y_IN1 - 0.2
     my0 = my1 - MOD_L_IN - 0.2
-    pcb_bot = MOD_PCB_BOT
-    pcb_top = pcb_bot + MOD_PCB_T
-    # Nothing under the module except the two insert posts: the DB9 shell and the header pins
-    # hang down there.
-    # heat-set insert posts for the module's two mounting holes (header end corners, from the photo)
+    pcb_top = PORT_Z - MOD_DB9_CENTER
+    pcb_bot = pcb_top - MOD_PCB_T
+    # Module sits component side up (DB9 above its board). Its solder stubs point down, so the
+    # space under the board is left open: only low side guides and the two insert posts.
+    lid = lid + box(mx0 - 1.2, mx0, my0, my1, LID_T - 0.01, pcb_top + 1.0)              # side guides (low)
+    lid = lid + box(mx1, mx1 + 1.2, my0, my1, LID_T - 0.01, pcb_top + 1.0)
+    # backstop: full-width wall behind the module's far edge. It starts past the main board's
+    # edge clearance so it never sits under the main board.
+    bs0 = max(my0 - MOD_BACKSTOP_T, Y_BTOP + CLR)
+    lid = lid + box(mx0 - 1.2, mx1 + 1.2, bs0, my0, LID_T - 0.01, pcb_top + MOD_BACKSTOP_ABOVE_PCB)
+    # heat-set insert posts for the module's two mounting holes (measured), each tied to the
+    # backstop by a web so there is no thin slot between them
     for sx in (-1, 1):
         px, py = sx * MOD_HOLE_SPACING / 2, my1 - MOD_HOLE_FROM_FLANGE
         lid = lid + cyl(px, py, LID_T - 0.01, pcb_bot, MOD_POST_OD / 2)
-        # web from the post back to the backstop, so there is no thin slot between them
         lid = lid + box(px - MOD_POST_OD / 2, px + MOD_POST_OD / 2, my0 - 0.01, py, LID_T - 0.01, pcb_bot)
         lid = lid - cyl(px, py, pcb_bot - MOD_INSERT_L - 0.6, pcb_bot + 0.1, MOD_INSERT_HOLE_D / 2)
-    # backstop: two blocks behind the module's far corners, open in the middle so the header
-    # wires can come out from under the board
-    for sx in (-1, 1):
-        xa, xb = sorted((sx * MOD_BACKSTOP_GAP / 2, sx * (MOD_W / 2 + 1.5)))
-        lid = lid + box(xa, xb, my0 - MOD_BACKSTOP_T, my0, LID_T - 0.01, pcb_top + MOD_BACKSTOP_ABOVE_PCB)
 
     # lanyard tube
     lid = lid + lanyard_tube(LID_T - 0.01, Z_SPLIT)
@@ -629,8 +627,9 @@ def envelopes():
     env["back SMD"] = bx(-PCB_W / 2 + 4, PCB_W / 2 - 4, Y_B0 + 8, Y_B0 + PCB_L - 8, Z_SPLIT - SMD_H, Z_SPLIT)
     env["battery"] = bx(-BAT_W / 2, BAT_W / 2, Y_B0 + BAT_V0, Y_B0 + BAT_V0 + BAT_L,
                         Z_SPLIT - SMD_H - BAT_T, Z_SPLIT - SMD_H)
+    pcb_top = PORT_Z - MOD_DB9_CENTER
     env["MAX3232 module"] = bx(-MOD_W / 2, MOD_W / 2, Y_IN1 - MOD_L_IN - 0.2, Y_IN1 - 0.2,
-                               MOD_PCB_BOT - MOD_SHELL_BELOW_PCB, MOD_PCB_BOT + MOD_PCB_T + MOD_STUBS_ABOVE)
+                               pcb_top - MOD_PCB_T, pcb_top - MOD_PCB_T + MOD_H)
     if SPEAKER:
         sx_, sy_ = B(PCB_W / 2, SPK_V)
         env["speaker"] = bx(sx_ - SPK_W / 2, sx_ + SPK_W / 2, sy_ - SPK_L / 2, sy_ + SPK_L / 2,
