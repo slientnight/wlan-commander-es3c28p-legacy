@@ -169,6 +169,14 @@ USB_CENTER_ABOVE_BACK = -1.6        # receptacle centre ~1.6 mm behind the PCB b
 # --- lanyard slot (through the whole case, top-left lane) ---
 LAN_SLOT_W, LAN_SLOT_L, LAN_WALL = 5.0, 12.0, 1.5
 
+# --- wire bulge: a raised side panel on the +X (connector) edge, like a hood bulge ---
+# The expansion (IO14/21) and I2C plugs go in from the side, so their wires need room between
+# the board edge and the wall, then a path up past the mic corner to the MAX3232 header.
+BULGE = True
+BULGE_W = 4.0                # extra interior width beside the board edge (owner may measure)
+BULGE_V0, BULGE_V1 = 44.0, 90.0   # full-width section, from board bottom edge (I2C 49.9, IO 67.75)
+BULGE_TAPER = 9.0            # length of each sloped end (about 24 degrees off the wall)
+
 # --- misc ---
 MIC_HOLE_D, MIC_TUBE_OD = 2.0, 4.6
 SD_ACCESS = False                   # microSD covered
@@ -219,6 +227,28 @@ def cyl(x, y, z0, z1, r, r2=None):
 def rrect(w, l, r, cx=0.0, cy=0.0):
     cs = CrossSection.square([w - 2 * r, l - 2 * r], center=True).offset(r, JoinType.Round, 2.0, FN)
     return cs.translate([cx, cy])
+
+
+def plan(off):
+    """Case interior outline grown by off (0 = interior, WALL = outside, lap offsets in between),
+    including the wire bulge on the +X side."""
+    cs = rrect(2 * (X_IN + off), Y_IN1 - Y_IN0 + 2 * off, CASE_R_IN + off, 0, (Y_IN0 + Y_IN1) / 2)
+    if not BULGE:
+        return cs
+    ya, yb = Y_B0 + BULGE_V0, Y_B0 + BULGE_V1
+    xw = X_IN - 1.0
+    pts = [(xw, ya - BULGE_TAPER), (X_IN + BULGE_W, ya), (X_IN + BULGE_W, yb), (xw, yb + BULGE_TAPER)]
+    b = CrossSection([pts])
+    if off > 0:
+        b = b.offset(off, JoinType.Round, 2.0, FN)
+    return cs + b
+
+
+def wall_dx(sx, v):
+    """how far the +X wall is pushed out at board position v (0 outside the bulge's flat part)"""
+    if BULGE and sx > 0 and BULGE_V0 <= v - FING_W / 2 and v + FING_W / 2 <= BULGE_V1:
+        return BULGE_W
+    return 0.0
 
 
 def slab(cs, z0, z1):
@@ -352,10 +382,9 @@ def build_flex_test():
 
 
 def build_back():
-    outer = slab(rrect(2 * X_OUT, Y_OUT, CASE_R_IN + WALL, 0, Y_OUT / 2), 0, Z_LAP)
-    interior = rrect(2 * X_IN, Y_IN1 - Y_IN0, CASE_R_IN, 0, (Y_IN0 + Y_IN1) / 2)
-    band_o = rrect(2 * (X_IN + LAP_CLR + FING_T) , Y_IN1 - Y_IN0 + 2 * (LAP_CLR + FING_T),
-                   CASE_R_IN + LAP_CLR + FING_T, 0, (Y_IN0 + Y_IN1) / 2)
+    outer = slab(plan(WALL), 0, Z_LAP)
+    interior = plan(0)
+    band_o = plan(LAP_CLR + FING_T)
     lid = outer + slab(band_o, Z_LAP - 0.01, Z_SPLIT)
     lid = lid - slab(interior, LID_T, Z_SPLIT + 1)
 
@@ -446,9 +475,10 @@ def build_back():
     for sx in ((-1, 1) if CLOSURE in ("snaps", "both") else ()):
         for v in SNAP_V:
             yc = Y_B0 + v
-            xi, xo = X_IN + LAP_CLR * 0 , X_IN + LAP_CLR + FING_T - LAP_CLR
-            xi = X_IN
-            xo = X_IN + FING_T
+            XI, XO = X_IN + wall_dx(sx, v), X_OUT + wall_dx(sx, v)
+            xi, xo = XI + LAP_CLR * 0 , XI + LAP_CLR + FING_T - LAP_CLR
+            xi = XI
+            xo = XI + FING_T
             fx0, fx1 = (xi, xo) if sx > 0 else (-xo, -xi)
             lid = lid + box(fx0, fx1, yc - FING_W / 2, yc + FING_W / 2, Z_SPLIT - 0.01, Z_SPLIT + FING_H)
             zh = Z_SPLIT + 3.0
@@ -461,9 +491,9 @@ def build_back():
                 y0 = yc + sy * FING_W / 2
                 ya, yb = (y0, y0 + SLIT) if sy > 0 else (y0 - SLIT, y0)
                 if sx > 0:
-                    lid = lid - box(X_IN - 0.1, X_OUT + 0.1, ya, yb, SLIT_DEPTH_Z, Z_SPLIT + 0.5)
+                    lid = lid - box(XI - 0.1, XO + 0.1, ya, yb, SLIT_DEPTH_Z, Z_SPLIT + 0.5)
                 else:
-                    lid = lid - box(-X_OUT - 0.1, -X_IN + 0.1, ya, yb, SLIT_DEPTH_Z, Z_SPLIT + 0.5)
+                    lid = lid - box(-XO - 0.1, -XI + 0.1, ya, yb, SLIT_DEPTH_Z, Z_SPLIT + 0.5)
 
     lid = lid - port_cutter() - usb_cutter() - lanyard_slot()
     return lid
@@ -472,10 +502,9 @@ def build_back():
 # ============================ FRONT SHELL ============================
 def build_front():
     z_lo = Z_LAP
-    outer = slab(rrect(2 * X_OUT, Y_OUT, CASE_R_IN + WALL, 0, Y_OUT / 2), z_lo, Z_TOP)
-    interior = rrect(2 * X_IN, Y_IN1 - Y_IN0, CASE_R_IN, 0, (Y_IN0 + Y_IN1) / 2)
-    lap_cut = rrect(2 * (X_IN + LAP_CLR + FING_T), Y_IN1 - Y_IN0 + 2 * (LAP_CLR + FING_T),
-                    CASE_R_IN + LAP_CLR + FING_T, 0, (Y_IN0 + Y_IN1) / 2)
+    outer = slab(plan(WALL), z_lo, Z_TOP)
+    interior = plan(0)
+    lap_cut = plan(LAP_CLR + FING_T)
     sh = outer - slab(interior, z_lo - 1, Z_PLATE_IN) - slab(lap_cut, z_lo - 1, Z_SPLIT)
 
     # bezel window
@@ -503,17 +532,18 @@ def build_front():
     for sx in ((-1, 1) if CLOSURE in ("snaps", "both") else ()):
         for v in SNAP_V:
             yc = Y_B0 + v
-            xa, xb = X_IN - 0.1, X_IN + FING_T + LAP_CLR
+            XI, XO = X_IN + wall_dx(sx, v), X_OUT + wall_dx(sx, v)
+            xa, xb = XI - 0.1, XI + FING_T + LAP_CLR
             if sx > 0:
                 sh = sh - box(xa, xb, yc - FING_W / 2 - 0.3, yc + FING_W / 2 + 0.3, Z_SPLIT - 0.5, Z_SPLIT + FING_H + 0.3)
             else:
                 sh = sh - box(-xb, -xa, yc - FING_W / 2 - 0.3, yc + FING_W / 2 + 0.3, Z_SPLIT - 0.5, Z_SPLIT + FING_H + 0.3)
             zh = Z_SPLIT + 3.0
-            xf = X_IN + FING_T                      # finger outer face
+            xf = XI + FING_T                      # finger outer face
             zfloor = zh + 2 * HOOK + 0.4
             def zc(xl):                              # ceiling follows the 45 degree hook flank
                 return zh - HOOK - 0.15 + (xl - xf) + HOOK * 0 + 0.0
-            x_a, x_b = xf - 0.1, X_OUT + 0.1
+            x_a, x_b = xf - 0.1, XO + 0.1
             pts = [(x_a, zc(x_a)), (x_b, zc(x_b)), (x_b, zfloor), (x_a, zfloor)]
             if sx < 0:
                 pts = [(-px, pz) for px, pz in pts][::-1]
