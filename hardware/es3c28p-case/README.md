@@ -16,9 +16,11 @@ Run: `python wlc_case.py` in a venv with `pip install manifold3d trimesh numpy m
 ## Size
 Outer: **54.6 x 122.6 x 25.3 mm** (W x L x D), 56.1 mm wide across the wire bulge. Wall 2.0 mm, 0.3 mm clearance around the board.
 
-Wire bulge: the expansion (IO14/21) and I2C plugs go in from the side of the board, so the right-hand wall bulges out 1.5 mm from 44 mm to 90 mm above the board's bottom edge, with sloped ends. The wires run in that channel past the mic corner to the MAX3232 header. On the snaps version the upper right snap moves out with the bulge wall. Settings: `BULGE`, `BULGE_W`, `BULGE_V0`, `BULGE_V1`, `BULGE_TAPER`. See `preview_bulge_top.png`.
+Wire bulge: the expansion (IO14/21) and I2C plugs go in from the side of the board, so the right-hand wall bulges out 1.5 mm from 39 mm to 90 mm above the board's bottom edge, with sloped ends. The wires run in that channel past the mic corner to the MAX3232 header. On the snaps version the upper right snap moves out with the bulge wall. Settings: `BULGE`, `BULGE_W`, `BULGE_V0`, `BULGE_V1`, `BULGE_TAPER`. See `preview_bulge_top.png`.
 
 MAX3232 cradle: side walls, support pads out to the walls, a rear rail and a full-width backstop, with the D-shell wide edge toward the front. Insert posts at the measured holes (26.5 mm apart, 26.3 mm from the DB9 flange). The backstop stops 0.3 mm past the main board's edge.
+
+Light pipe for the RGB LED (GPIO42): the LED is on the back of the board 20 mm from the connector-side edge and 45.5 mm from the USB end, right over the battery. A 3 x 2.5 mm clear bar (`*_light_pipe.stl`, also in each 3MF) runs sideways in the gap between the battery and the board and comes out flush in the wire-bulge wall, 43 mm from the USB end, between the speaker and I2C plugs. A 45 degree face under the LED turns the light along the bar. Print it in clear PETG or transparent PLA at 100% infill; it is laid on its side so the lines run along the bar. A saddle post beside the battery holds it, and the shell's inner lap lip over the wall notch keeps it from lifting. To fit it, drop it into the saddle about 3 mm inboard, then slide it out into the wall notch. See `preview_light_pipe.png`.
 Length is 86 mm board + 30 mm module bay + walls. Depth stack (from the back): 2.0 back wall, 15.2 bay (4.7 SMD + 10.5 for the 10 mm speaker; the 8 mm battery has room to spare), 1.6 PCB, 4.3 LCD/touch stack, 0.2 gap, 2.0 front plate.
 
 ## Owner decisions applied

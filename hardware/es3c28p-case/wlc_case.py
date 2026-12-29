@@ -176,8 +176,20 @@ LAN_SLOT_W, LAN_SLOT_L, LAN_WALL = 5.0, 12.0, 1.5
 # the board edge and the wall, then a path up past the mic corner to the MAX3232 header.
 BULGE = True
 BULGE_W = 1.5                # extra interior width beside the board edge (owner: 1.5 mm is enough for the cable)
-BULGE_V0, BULGE_V1 = 44.0, 90.0   # full-width section, from board bottom edge (I2C 49.9, IO 67.75)
+BULGE_V0, BULGE_V1 = 39.0, 90.0   # full-width section, from board bottom edge (I2C 49.9, IO 67.75);
+                                  # starts at 39 so the light pipe exits through the flat part
 BULGE_TAPER = 5.0            # length of each sloped end
+
+# --- light pipe for the RGB LED (GPIO42) on the back of the board ---
+# Owner: LED centre 20 mm from the connector-side edge, 45.5 mm from the USB end. The battery
+# is right under it, so a printed clear bar runs sideways in the gap between the battery and the
+# board and comes out flush in the wire-bulge wall, between the speaker and I2C plugs.
+LIGHT_PIPE = True
+LED_UV = (30.0, 45.5)        # front view (u from left, v from bottom)
+LP_EXIT_V = 43.0             # where the pipe leaves the side wall (speaker plug ~33-40, I2C ~46.5-53)
+LP_W, LP_H = 3.0, 2.5        # pipe cross-section
+LP_TOP_BELOW_LAP = 0.3       # pipe top this far under the shell seam; the front-shell lip caps it
+LP_CLR = 0.15                # pipe to channel clearance per side
 
 # --- misc ---
 MIC_HOLE_D, MIC_TUBE_OD = 2.0, 4.6
@@ -251,6 +263,63 @@ def wall_dx(sx, v):
     if BULGE and sx > 0 and BULGE_V0 <= v - FING_W / 2 and v + FING_W / 2 <= BULGE_V1:
         return BULGE_W
     return 0.0
+
+
+def lp_frame():
+    """LED point, exit point and heading (deg) of the light pipe in case coordinates"""
+    lx, ly = B(*LED_UV)
+    ex, ey = X_OUT + (BULGE_W if BULGE else 0.0), Y_B0 + LP_EXIT_V
+    return (lx, ly), (ex, ey), math.degrees(math.atan2(ey - ly, ex - lx))
+
+
+def lp_place(m):
+    (lx, ly), _, ang = lp_frame()
+    return m.rotate([0, 0, ang]).translate([lx, ly, 0])
+
+
+def lp_z():
+    z1 = Z_LAP - LP_TOP_BELOW_LAP
+    return z1 - LP_H, z1
+
+
+def build_light_pipe(in_case=True):
+    """Clear bar: 45 degree mirror face under the LED turns the light along the bar.
+    Top face is the longer one, the bottom is chamfered back."""
+    z0, z1 = lp_z()
+    c = LP_H / 2                                   # mirror centre under the LED centre
+    L = 60.0
+    pts = [(c, z0), (L, z0), (L, z1), (c - LP_H, z1)]   # counter-clockwise in (s, z)
+    bar = lp_place(prism_xz(pts, -LP_W / 2, LP_W / 2))
+    _, (ex, ey), _ = lp_frame()
+    bar = bar ^ box(-40, ex, -10, Y_OUT + 10, -1, Z_TOP + 1)   # end flush with the outside wall
+    if in_case:
+        return bar
+    # print orientation: lying on its side so the extrusion lines run along the bar
+    (lx, ly), _, ang = lp_frame()
+    m = bar.translate([-lx, -ly, 0]).rotate([0, 0, -ang]).rotate([90, 0, 0])
+    b = m.bounding_box()
+    return m.translate([-b[0], -b[1], -b[2]])
+
+
+def lp_channel_cut():
+    """notch through the bulge wall, open at the seam so it prints with no bridge"""
+    z0, _ = lp_z()
+    w = LP_W / 2 + LP_CLR
+    cut = lp_place(box(5.0, 60.0, -w, w, z0 - LP_CLR, Z_LAP + 0.01))
+    return cut ^ box(X_IN + (BULGE_W if BULGE else 0.0) - 0.5, X_OUT + 10, -10, Y_OUT + 10, -1, Z_TOP + 1)
+
+
+def lp_saddle():
+    """post from the floor with two cheeks that hold the bar beside the battery"""
+    z0, _ = lp_z()
+    w = LP_W / 2 + LP_CLR
+    (lx, ly), _, ang = lp_frame()
+    s0 = (X_IN - 6.5 - lx) / math.cos(math.radians(ang))
+    s1 = s0 + 4.0
+    m = box(s0, s1, -w - 1.2, w + 1.2, LID_T - 0.01, z0 - LP_CLR)
+    m = m + box(s0, s1, w, w + 1.2, z0 - LP_CLR - 0.01, Z_LAP - 0.05)
+    m = m + box(s0, s1, -w - 1.2, -w, z0 - LP_CLR - 0.01, Z_LAP - 0.05)
+    return lp_place(m)
 
 
 def slab(cs, z0, z1):
@@ -500,6 +569,8 @@ def build_back():
                 else:
                     lid = lid - box(-XO - 0.1, -XI + 0.1, ya, yb, SLIT_DEPTH_Z, Z_SPLIT + 0.5)
 
+    if LIGHT_PIPE:
+        lid = lid + lp_saddle() - lp_channel_cut()
     lid = lid - port_cutter() - usb_cutter() - lanyard_slot()
     return lid
 
@@ -745,6 +816,8 @@ def build_variant(variant):
         parts["pusher_reset"] = boot
     parts["fittest"] = fit
     parts["flex_test"] = build_flex_test()
+    if LIGHT_PIPE:
+        parts["light_pipe"] = build_light_pipe(in_case=False)
     rep = {"closure": variant}
     meshes = []
     for name, m in parts.items():
