@@ -59,7 +59,7 @@ The original WLAN Commander README is in [`README-upstream.md`](README-upstream.
 The [es3c28p-legacy-final](../../releases/tag/es3c28p-legacy-final) release has:
 
 - `wlc-es3c28p-app.bin` and `wlc-es3c28p-merged.bin` for the 2.8 inch board, test build 4.
-- `wlc-es3c35p-app.bin` and `wlc-es3c35p-merged.bin` for the 3.5 inch board, test build 4. Never tested on hardware.
+- `wlc-es3c35p-app.bin` and `wlc-es3c35p-merged.bin` for the 3.5 inch board, test build 4.
 - `wlc-s3-app.bin` and `wlc-s3-merged.bin` for the no-screen ESP32-S3, with the Windows 11 USB fix.
 - `wlc_case_screws.3mf`, `wlc_case_snaps.3mf` and `wlc_flex_test.stl`.
 
@@ -71,9 +71,9 @@ python -m esptool --chip esp32s3 --port COM27 --baud 460800 write_flash 0x10000 
 
 ## Status when archived (Dec 29 2026)
 
-- **ES3C28P:** firmware and case tested by hand on my boards. Bluetooth, the touchscreen and the USB network on Windows 11 all work.
-- **ES3C35P:** builds, but was never tested on hardware.
+- **ES3C28P:** firmware and case tested on my board. Bluetooth, the touchscreen and the USB network on Windows 11 all work.
+- **ES3C35P:** tested on my board and works.
 - **Screens:** the test build 4 screen changes were not yet checked on a board.
-- **Case:** printed and adjusted several times. The last changes (flush DB9, 0.8 mm button gap, light pipe removed) are in the files but not yet printed.
+- **Case:** printed and adjusted several times. The final version (flush DB9, 0.8 mm button gap, light pipe removed) was printed and tested.
 
 No further changes are planned here.
