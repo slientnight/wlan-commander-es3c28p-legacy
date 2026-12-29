@@ -457,21 +457,21 @@ def build_back():
     my0 = my1 - MOD_L_IN - 0.2
     pcb_top = PORT_Z - MOD_DB9_CENTER
     pcb_bot = pcb_top - MOD_PCB_T
-    # Module sits component side up (DB9 above its board). Its solder stubs point down, so the
-    # space under the board is left open: only low side guides and the two insert posts.
-    lid = lid + box(mx0 - 1.2, mx0, my0, my1, LID_T - 0.01, pcb_top + 1.0)              # side guides (low)
+    lid = lid + box(mx0 - 1.2, mx1 + 1.2, my0 - 1.2, my0, LID_T - 0.01, pcb_bot)       # rear rail
+    lid = lid + box(mx0 - 1.2, mx0, my0, my1, LID_T - 0.01, pcb_top + 1.0)              # side walls (low)
     lid = lid + box(mx1, mx1 + 1.2, my0, my1, LID_T - 0.01, pcb_top + 1.0)
-    # backstop: full-width wall behind the module's far edge. It starts past the main board's
-    # edge clearance so it never sits under the main board.
-    bs0 = max(my0 - MOD_BACKSTOP_T, Y_BTOP + CLR)
-    lid = lid + box(mx0 - 1.2, mx1 + 1.2, bs0, my0, LID_T - 0.01, pcb_top + MOD_BACKSTOP_ABOVE_PCB)
-    # heat-set insert posts for the module's two mounting holes (measured), each tied to the
-    # backstop by a web so there is no thin slot between them
+    for sx in (-1, 1):
+        # support pad runs right out to the side wall (no slot between them)
+        lid = lid + box(sx * (MOD_W / 2 - 3.0) - 3.0 - (0.31 if sx < 0 else 0), sx * (MOD_W / 2 - 3.0) + 3.0 + (0.31 if sx > 0 else 0),
+                        my0, my1, LID_T - 0.01, pcb_bot)
+    # heat-set insert posts for the module's two mounting holes (header end corners, from the photo)
     for sx in (-1, 1):
         px, py = sx * MOD_HOLE_SPACING / 2, my1 - MOD_HOLE_FROM_FLANGE
         lid = lid + cyl(px, py, LID_T - 0.01, pcb_bot, MOD_POST_OD / 2)
-        lid = lid + box(px - MOD_POST_OD / 2, px + MOD_POST_OD / 2, my0 - 0.01, py, LID_T - 0.01, pcb_bot)
         lid = lid - cyl(px, py, pcb_bot - MOD_INSERT_L - 0.6, pcb_bot + 0.1, MOD_INSERT_HOLE_D / 2)
+    # backstop: full-width wall just behind the module's far edge
+    # starts past the main board's edge clearance so it never sits under the main board
+    lid = lid + box(mx0 - 1.2, mx1 + 1.2, max(my0 - MOD_BACKSTOP_T, Y_BTOP + CLR), my0, LID_T - 0.01, pcb_top + MOD_BACKSTOP_ABOVE_PCB)
 
     # lanyard tube
     lid = lid + lanyard_tube(LID_T - 0.01, Z_SPLIT)
