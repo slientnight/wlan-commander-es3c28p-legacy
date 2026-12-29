@@ -17,6 +17,8 @@ Run: `python wlc_case.py` in a venv with `pip install manifold3d trimesh numpy m
 Outer: **54.6 x 122.6 x 25.3 mm** (W x L x D), 56.1 mm wide across the wire bulge. Wall 2.0 mm, 0.3 mm clearance around the board.
 
 Wire bulge: the expansion (IO14/21) and I2C plugs go in from the side of the board, so the right-hand wall bulges out 1.5 mm from 44 mm to 90 mm above the board's bottom edge, with sloped ends. The wires run in that channel past the mic corner to the MAX3232 header. On the snaps version the upper right snap moves out with the bulge wall. Settings: `BULGE`, `BULGE_W`, `BULGE_V0`, `BULGE_V1`, `BULGE_TAPER`. See `preview_bulge_top.png`.
+
+MAX3232 mounting: the module sits component side down, as in the owner's photo. The DB9 shell hangs under the board 0.5 mm above the floor, the 4-pin header points down beside it, and the solder stubs on top clear the front plate by about 3.8 mm. Two posts with M2.5 heat-set inserts sit under the measured holes (26.5 mm apart, 26.3 mm from the DB9 flange), with nothing else under the board. The backstop is two corner blocks with a 16 mm opening in the middle for the header wires. The D-shell cut-out is now fully in the back shell, so its top edge prints as a 17 mm bridge over the 2 mm wall. See `preview_module_side.png`.
 Length is 86 mm board + 30 mm module bay + walls. Depth stack (from the back): 2.0 back wall, 15.2 bay (4.7 SMD + 10.5 for the 10 mm speaker; the 8 mm battery has room to spare), 1.6 PCB, 4.3 LCD/touch stack, 0.2 gap, 2.0 front plate.
 
 ## Owner decisions applied
