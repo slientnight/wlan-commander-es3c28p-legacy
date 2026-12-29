@@ -20,7 +20,7 @@ Length is 86 mm board + 30 mm module bay + walls. Depth stack (from the back): 2
 ## Owner decisions applied
 - Speaker: owner measured 40 x 28 x 10 mm, rounded corners (corner radius assumed 4 mm). Rounded-rectangle locating frame and an elliptical hole grille in the back wall at the USB end, face down. Battery moved to start 37.5 mm from the board's USB edge. It sits behind the board, so it does not touch the screen window.
 - MAX3232: S232TOTTL-MD type module with DB9 female. One DB9 chosen. Two DB9 do not fit: the end wall is 46 mm wide inside, and two 33 mm module boards, or two 31 mm flanges, do not fit side by side. `JACK="RJ45"` (up to 2 jacks) is kept as a non-default option.
-- Fasteners: M2.5 screws, countersunk in the back shell, into M2.5 brass heat-set inserts in the front shell (insert OD 3.8, L 4.0, boss hole 3.6, boss OD 6.8, all parameters). Screw length for full insert engagement about 21 mm (M2.5 x 20 gives about 2.4 mm of thread in the 4 mm insert; M2.5 x 22 if the bore allows).
+- Fasteners: M2.5 screws, countersunk in the back shell, into M2.5 brass heat-set inserts in the front shell (insert knurl 3.4 to 3.5 mm as measured, L 4.0 assumed, boss hole 3.2, boss OD 6.8, all parameters). Screw length for full insert engagement about 21 mm (M2.5 x 20 gives about 2.4 mm of thread in the 4 mm insert; M2.5 x 22 if the bore allows).
 - Snap fit: 4 cantilever fingers with 45 degree hooks on the back shell (2 per long side), latch windows in the front shell. Printable without supports. Screws are extra security. The hooks show in the windows, so a pick can release them.
 
 ## Printed parts
@@ -82,7 +82,7 @@ Assumed (all parameters):
 ## Module update (owner measured, with photos)
 - MAX3232 board 32 x 29 mm, 17 mm from the bottom of the solder pins to the top of the DB9 shell, DB9 about 7 mm past the board edge.
 - DB9 raised slightly so the 2.9 mm of solder pins under the module clear the back wall by 0.5 mm.
-- Two heat-set insert posts (6.4 mm OD, 3.6 mm hole for an M2.5 x 4 insert) for the module's corner holes at the header end. Secure the module with 2 x M2.5 x 6 screws through its holes into the inserts. Hole position estimated from the photo: about 2.5 mm in from the edges. The module and DB9 opening sit 1.4 mm higher than before so the posts are tall enough for the inserts.
+- Two heat-set insert posts (6.4 mm OD, 3.2 mm hole for the same M2.5 insert) for the module's corner holes at the header end. Secure the module with 2 x M2.5 x 6 screws through its holes into the inserts. Hole position estimated from the photo: about 2.5 mm in from the edges. The module and DB9 opening sit 1.4 mm higher than before so the posts are tall enough for the inserts.
 - Backstop: a 2 mm wall across the bay right behind the module's far edge, rising 2 mm above its PCB, so plugging in a DB9 cable cannot push the module inward.
 - Jack-screw holes in the end wall widened to 5.8 mm so the module's hex posts pass through.
 - The 4-pin header points straight up. There is about 16 mm above the module board, so solder the wires to the pins (or use low-profile right-angle housings); standard Dupont housings on the straight pins are a tight fit.

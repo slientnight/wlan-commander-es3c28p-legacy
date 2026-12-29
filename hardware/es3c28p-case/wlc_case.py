@@ -107,7 +107,7 @@ DB9_SCREW_SPACING, DB9_SCREW_D = 24.99, 5.8
 MOD_HOLE_EDGE = 2.5          # hole centre from the side and far-end edges (estimated)
 # Owner: secure the module with M2.5 heat-set inserts and screws through its two holes.
 MOD_INSERT_L = 4.0           # same M2.5 insert as the case (4 mm long, 3.6 mm hole)
-MOD_INSERT_HOLE_D = 3.6
+MOD_INSERT_HOLE_D = 3.2      # same inserts as the case: knurl 3.4 to 3.5 mm
 MOD_POST_OD = 6.4
 MOD_POST_FLOOR = 0.8         # solid plastic under the insert bore
 # Owner: a backstop behind the module so plugging in a DB9 cable cannot push it inward.
@@ -117,8 +117,9 @@ RJ45_CUT_W, RJ45_CUT_H = 12.2, 8.6            # 8P8C plug opening + clearance (n
 EXT_SPARE = 2.0
 
 # --- fasteners ---
-INSERT_OD, INSERT_L = 3.8, 4.0      # M2.5 brass heat-set insert (typical 3.5-4.0 OD, 4 long)
-BOSS_HOLE_D = 3.6                   # hole for the insert
+INSERT_OD, INSERT_L = 3.45, 4.0     # owner measured knurl 3.4 to 3.5 mm; length assumed 4
+# Owner measured the inserts: knurl 3.4 to 3.5 mm. Hole = knurl - 0.2 to 0.3 mm.
+BOSS_HOLE_D = 3.2                   # hole for the insert
 BOSS_OD = 6.8
 BORE_EXTRA = 1.0                    # bore deeper than the insert so it can sink fully
 SCREW_CLEAR_D = 2.9                 # M2.5 clearance in the back shell
