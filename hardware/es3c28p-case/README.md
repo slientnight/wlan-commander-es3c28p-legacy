@@ -96,7 +96,7 @@ Assumed (all parameters):
 The official ES3C28P drawing and 3D model are not stored here. Download them from LCDWiki: https://www.lcdwiki.com/res/ES3C28P/ES3C28P_Size.pdf and https://www.lcdwiki.com/res/ES3C28P/ES3C28P_3D.zip
 
 ## Buttons (flexure, no loose parts)
-BOOT and RESET are pressed through compliant tongues in the back wall. Each tongue is 5 x 9.5 mm, 1.0 mm thick (the wall is 2.0 mm), cut free on three sides by a 0.8 mm U-slot and hinged on the side toward the case centre. A 3 mm post (flared to 4.6 mm at the root) rises from the tongue to 0.2 mm below the switch. A small 2.5 mm dimple on the outside marks each button; its roof is the only overhang (a 2.5 mm bridge).
+BOOT and RESET are pressed through compliant tongues in the back wall. Each tongue is 5 x 9.5 mm, 1.0 mm thick (the wall is 2.0 mm), cut free on three sides by a 0.8 mm U-slot and hinged on the side toward the case centre. A 3 mm post (flared to 4.6 mm at the root) rises from the tongue to 0.5 mm below the switch (0.2 mm was really close in the first print). A small 2.5 mm dimple on the outside marks each button; its roof is the only overhang (a 2.5 mm bridge).
 Print `wlc_flex_test.stl` first to check the feel: it is one tongue and post in a small plate. If it is too stiff, lower `FLEX_T` or lengthen `FLEX_L`; if the post touches the switch at rest, raise `FLEX_GAP`.
 Set `BTN_MODE = "pusher"` in `wlc_case.py` to go back to separate pushers.
 
