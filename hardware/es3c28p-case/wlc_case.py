@@ -112,6 +112,13 @@ MOD_INSERT_L = 4.0           # same M2.5 insert as the case (4 mm long, 3.6 mm h
 MOD_INSERT_HOLE_D = 3.4      # same inserts as the case: knurl 3.4 to 3.5 mm
 MOD_POST_OD = 6.4
 MOD_POST_FLOOR = 0.8         # solid plastic under the insert bore
+# DB9 shell tabs, soldered through large oval pads near the DB9 end (estimated from the
+# owner's photo of the board's underside: centres about 12.6 mm either side of the middle,
+# about 10.7 mm back from the flange face)
+MOD_TAB_X = 12.6
+MOD_TAB_FROM_FLANGE = 10.7
+MOD_TAB_POCKET_W, MOD_TAB_POCKET_L = 7.2, 6.0   # pocket around each tab stub (stays inside the pad)
+MOD_TAB_POCKET_D = 3.5       # stubs are about 2.9 mm
 # Owner: a backstop behind the module so plugging in a DB9 cable cannot push it inward.
 MOD_BACKSTOP_T = 2.0
 MOD_BACKSTOP_ABOVE_PCB = 2.0 # backstop rises this far above the module PCB top
@@ -533,6 +540,13 @@ def build_back():
         # support pad runs right out to the side wall (no slot between them)
         lid = lid + box(sx * (MOD_W / 2 - 3.0) - 3.0 - (0.31 if sx < 0 else 0), sx * (MOD_W / 2 - 3.0) + 3.0 + (0.31 if sx > 0 else 0),
                         my0, my1, LID_T - 0.01, pcb_bot)
+    # pockets for the DB9 shell tabs: their soldered stubs stick down under both side edges
+    # (owner's photo) and would hold the board off the pads
+    for sx in (-1, 1):
+        ty = my1 - MOD_TAB_FROM_FLANGE
+        lid = lid - box(sx * MOD_TAB_X - MOD_TAB_POCKET_W / 2, sx * MOD_TAB_X + MOD_TAB_POCKET_W / 2,
+                        ty - MOD_TAB_POCKET_L / 2, ty + MOD_TAB_POCKET_L / 2,
+                        pcb_bot - MOD_TAB_POCKET_D, pcb_bot + 0.1)
     # heat-set insert posts for the module's two mounting holes (header end corners, from the photo)
     for sx in (-1, 1):
         px, py = sx * MOD_HOLE_SPACING / 2, my1 - MOD_HOLE_FROM_FLANGE
