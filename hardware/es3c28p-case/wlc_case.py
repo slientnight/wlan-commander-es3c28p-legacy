@@ -119,6 +119,14 @@ POST_OD = 5.4                       # back shell post (inside the 5.6 pad keep-o
 CSK = True                          # countersink (True) or counterbore (False)
 CBORE_DEPTH = 1.8
 
+# --- closure: "screws" = M2.5 screws into heat-set inserts, no clips;
+#              "snaps"  = snap clips only, no screws or inserts (pegs locate the board);
+#              "both"   = clips plus screws. main() builds every case listed in VARIANTS.
+CLOSURE = "both"
+VARIANTS = ["screws", "snaps"]
+PEG_D, PEG_H = 2.8, 1.4      # snaps case: pegs on the back posts into the 3.2 mm board holes
+PLATE_W, PLATE_D = 320.0, 320.0   # Bambu H2D plate area used for the 3MF layout (mm)
+
 # --- snap fit (cantilever fingers on the back shell, windows in the front shell) ---
 SNAP_V = [22.0, 64.0]               # finger positions, from board bottom edge, both long sides
 FING_W, FING_H, FING_T = 8.0, 5.0, 1.0
@@ -280,12 +288,16 @@ def build_back():
     for (x, y) in board_hole_xy():
         lid = lid + cyl(x, y, LID_T - 0.01, Z_SPLIT, POST_OD / 2)
     for (x, y) in board_hole_xy():
-        lid = lid - cyl(x, y, -1, Z_SPLIT + 1, SCREW_CLEAR_D / 2)
-        if CSK:
-            r0, r1 = SCREW_HEAD_D / 2 + 0.2, SCREW_CLEAR_D / 2
-            lid = lid - cyl(x, y, -0.001, r0 - r1, r0, r1)
+        if CLOSURE in ("screws", "both"):
+            lid = lid - cyl(x, y, -1, Z_SPLIT + 1, SCREW_CLEAR_D / 2)
+            if CSK:
+                r0, r1 = SCREW_HEAD_D / 2 + 0.2, SCREW_CLEAR_D / 2
+                lid = lid - cyl(x, y, -0.001, r0 - r1, r0, r1)
+            else:
+                lid = lid - cyl(x, y, -1, CBORE_DEPTH, SCREW_HEAD_D / 2 + 0.2)
         else:
-            lid = lid - cyl(x, y, -1, CBORE_DEPTH, SCREW_HEAD_D / 2 + 0.2)
+            # snaps case: a peg locates the board; the front boss clamps it from above
+            lid = lid + cyl(x, y, Z_SPLIT - 0.01, Z_SPLIT + PEG_H, PEG_D / 2)
 
     # battery cradle: four corner brackets
     bx0, bx1 = -BAT_W / 2 - BAT_CLR, BAT_W / 2 + BAT_CLR
@@ -350,7 +362,7 @@ def build_back():
     lid = lid + lanyard_tube(LID_T - 0.01, Z_SPLIT)
 
     # snap fingers (both long sides)
-    for sx in (-1, 1):
+    for sx in ((-1, 1) if CLOSURE in ("snaps", "both") else ()):
         for v in SNAP_V:
             yc = Y_B0 + v
             xi, xo = X_IN + LAP_CLR * 0 , X_IN + LAP_CLR + FING_T - LAP_CLR
@@ -393,7 +405,10 @@ def build_front():
     for (x, y) in board_hole_xy():
         sh = sh + cyl(x, y, Z_PCB_F, Z_PLATE_IN + 0.01, BOSS_OD / 2)
     for (x, y) in board_hole_xy():
-        sh = sh - cyl(x, y, Z_PCB_F - 1, Z_PCB_F + INSERT_L + BORE_EXTRA, BOSS_HOLE_D / 2)
+        if CLOSURE in ("screws", "both"):
+            sh = sh - cyl(x, y, Z_PCB_F - 1, Z_PCB_F + INSERT_L + BORE_EXTRA, BOSS_HOLE_D / 2)
+        else:
+            sh = sh - cyl(x, y, Z_PCB_F - 1, Z_SPLIT + PEG_H + 0.5, PEG_D / 2 + 0.3)
 
     # microphone chimney
     mx, my = B(*MIC_UV)
@@ -404,7 +419,7 @@ def build_front():
     sh = sh + lanyard_tube(Z_SPLIT, Z_PLATE_IN + 0.01)
 
     # latch recesses and windows
-    for sx in (-1, 1):
+    for sx in ((-1, 1) if CLOSURE in ("snaps", "both") else ()):
         for v in SNAP_V:
             yc = Y_B0 + v
             xa, xb = X_IN - 0.1, X_IN + FING_T + LAP_CLR
@@ -580,44 +595,84 @@ def render_previews():
     plt.close(fig)
 
 
-def main():
+def plate_layout(parts):
+    """Place print-ready meshes side by side on the plate, centred, 10 mm apart."""
+    gap = 10.0
+    placed = []
+    widths = [p.extents[0] for _, p in parts]
+    total = sum(widths) + gap * (len(parts) - 1)
+    x = PLATE_W / 2 - total / 2
+    for (name, mesh), w in zip(parts, widths):
+        m = mesh.copy()
+        b = m.bounds
+        m.apply_translation([x - b[0][0], PLATE_D / 2 - (b[0][1] + b[1][1]) / 2, -b[0][2]])
+        placed.append((name, m))
+        x += w + gap
+    return placed
+
+
+def build_variant(variant):
+    global CLOSURE
+    CLOSURE = variant
+    out = os.path.join(OUT, variant)
+    os.makedirs(out, exist_ok=True)
     back = build_back()
     front = build_front()
     boot = build_pusher()
     fit = build_fittest()
-
     parts = {
-        "wlc_back_shell": back,
-        "wlc_front_shell": flip_for_print(front),
-        "wlc_pusher_boot": boot,
-        "wlc_pusher_reset": boot,
-        "wlc_fittest": fit,
+        "back_shell": back,
+        "front_shell": flip_for_print(front),
+        "pusher_boot": boot,
+        "pusher_reset": boot,
+        "fittest": fit,
     }
-    rep = {}
+    rep = {"closure": variant}
+    meshes = []
     for name, m in parts.items():
         tm = to_tm(m)
-        tm.export(os.path.join(OUT, name + ".stl"))
+        tm.export(os.path.join(out, f"wlc_{variant}_{name}.stl"))
         r = overhang_report(tm)
         r["volume_mm3"] = round(float(tm.volume), 0)
         r["size_mm"] = [round(float(v), 2) for v in tm.extents]
         r["watertight"] = bool(tm.is_watertight)
         rep[name] = r
+        meshes.append((name, tm))
+    # one 3MF with every part laid out on the plate
+    scene = trimesh.Scene()
+    for name, m in plate_layout(meshes):
+        scene.add_geometry(m, node_name=name, geom_name=name)
+    with open(os.path.join(out, f"wlc_case_{variant}.3mf"), "wb") as f:
+        f.write(trimesh.exchange.threemf.export_3MF(scene))
     rep["case_outer_mm"] = [round(2 * X_OUT, 2), round(Y_OUT, 2), round(Z_TOP, 2)]
     rep["z_levels"] = {"lid_inner": LID_T, "split_pcb_back": Z_SPLIT, "pcb_front": Z_PCB_F,
                        "tp_front": Z_TP, "plate_inner": Z_PLATE_IN, "top": Z_TOP}
-    screw_len = (Z_SPLIT - (1.2 if CSK else CBORE_DEPTH)) + PCB_T + INSERT_L - 0.5
-    rep["screw_length_needed_mm"] = round(screw_len, 1)
-    with open(os.path.join(OUT, "report.json"), "w") as f:
+    if variant in ("screws", "both"):
+        screw_len = (Z_SPLIT - (1.2 if CSK else CBORE_DEPTH)) + PCB_T + INSERT_L - 0.5
+        rep["screw_length_needed_mm"] = round(screw_len, 1)
+    with open(os.path.join(out, "report.json"), "w") as f:
         json.dump(rep, f, indent=1)
+    return back, front, rep
 
-    # assembled / section models in case coordinates
+
+def main():
+    reports = {}
+    last = None
+    for v in VARIANTS:
+        back, front, rep = build_variant(v)
+        reports[v] = rep
+        last = (back, front)
+    with open(os.path.join(OUT, "report.json"), "w") as f:
+        json.dump(reports, f, indent=1)
+    # previews from the last variant built
+    back, front = last
     asm = {"back": to_tm(back), "front": to_tm(front)}
     for k, v in asm.items():
         v.export(os.path.join(OUT, f"_asm_{k}.stl"))
     render_previews()
     for k in ("back", "front"):
         os.remove(os.path.join(OUT, f"_asm_{k}.stl"))
-    print(json.dumps(rep, indent=1))
+    print(json.dumps(reports, indent=1))
 
 
 if __name__ == "__main__":
