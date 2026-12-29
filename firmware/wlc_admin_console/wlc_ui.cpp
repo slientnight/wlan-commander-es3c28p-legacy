@@ -367,6 +367,8 @@ const lv_color_t kWarn = lv_color_hex(0xFFC107);
 const lv_color_t kBad = lv_color_hex(0xFF5A5A);
 const lv_color_t kOff = lv_color_hex(0x707070);
 const lv_color_t kBorder = lv_color_hex(0x3A3D42);
+const lv_color_t kRowBorder = lv_color_hex(0x5A5F66);   // menu row edges, visible in bright rooms
+const lv_color_t kInactiveBg = lv_color_hex(0x2A2D32);  // greyed-out button fill
 
 constexpr int kTabHome = 0;
 constexpr int kTabMore = 3;
@@ -762,7 +764,7 @@ lv_obj_t* make_row(lv_obj_t* parent, const char* text, lv_event_cb_t cb, void* u
   lv_obj_set_size(b, lv_pct(100), 52);
   lv_obj_set_style_bg_color(b, kPanel, 0);
   lv_obj_set_style_bg_color(b, kPressed, LV_STATE_PRESSED);
-  lv_obj_set_style_border_color(b, kBorder, 0);
+  lv_obj_set_style_border_color(b, kRowBorder, 0);
   lv_obj_set_style_border_width(b, 1, 0);
   lv_obj_set_style_radius(b, 8, 0);
   lv_obj_set_style_shadow_width(b, 0, 0);
@@ -779,14 +781,14 @@ lv_obj_t* make_row(lv_obj_t* parent, const char* text, lv_event_cb_t cb, void* u
 // Looks disabled but still takes taps, so a tap can explain or redirect.
 void set_button_inactive(lv_obj_t* b, bool inactive) {
   if (!b) return;
-  lv_obj_set_style_bg_color(b, inactive ? kBorder : kAccent, 0);
+  lv_obj_set_style_bg_color(b, inactive ? kInactiveBg : kAccent, 0);
   lv_obj_t* l = lv_obj_get_child(b, 0);
   if (l) lv_obj_set_style_text_color(l, inactive ? kMuted : kBg, 0);
 }
 
 lv_obj_t* make_link(lv_obj_t* parent, const char* text, lv_event_cb_t cb) {
   lv_obj_t* b = lv_button_create(parent);
-  lv_obj_set_size(b, lv_pct(100), 48);
+  lv_obj_set_size(b, lv_pct(100), 52);
   lv_obj_set_style_bg_opa(b, LV_OPA_TRANSP, 0);
   lv_obj_set_style_bg_color(b, kPanel, LV_STATE_PRESSED);
   lv_obj_set_style_bg_opa(b, LV_OPA_COVER, LV_STATE_PRESSED);
@@ -1196,8 +1198,8 @@ std::string usb_role_text(const std::string& role) {
 
 std::string mode_text(const std::string& m) {
   if (m == "usb_ble") return "Bluetooth and cable";
-  if (m == "hotspot") return "Own hotspot";
-  if (m == "lan_oob") return "Joined Wi-Fi";
+  if (m == "hotspot") return "Its own hotspot";
+  if (m == "lan_oob") return "Your Wi-Fi";
   if (m == "mesh") return "Linked boards";
   return m;
 }
@@ -1349,7 +1351,9 @@ void on_ssh_qr(lv_event_t*) {
   snprintf(buf, sizeof(buf), "ssh://admin@%s:%u", ip.c_str(), (unsigned)g_last.ssh_port);
   char cap[96];
   snprintf(cap, sizeof(cap), "ssh admin@%s -p %u", ip.c_str(), (unsigned)g_last.ssh_port);
-  open_qr(buf, "SSH login", cap);
+  char cap2[128];
+  snprintf(cap2, sizeof(cap2), "Type this on a computer:\n%s", cap);
+  open_qr(buf, "SSH address", cap2);
 }
 
 void on_web_qr(lv_event_t*) {
@@ -1361,7 +1365,7 @@ void on_web_qr(lv_event_t*) {
 }
 
 void on_setup_link(lv_event_t*) {
-  open_qr(kSetupUrl, "Open on a computer", "Setup page for Chrome or Edge.\nUse only the Provision step.");
+  open_qr(kSetupUrl, "Setup on a PC", "Open in Chrome or Edge.\nUse only the Provision step.");
 }
 
 void on_keep(lv_event_t*) {
@@ -1658,37 +1662,38 @@ void pick_mode(const char* mode, const char* label) {
 }
 void on_mode_ble(lv_event_t*) { pick_mode("usb_ble", "Bluetooth and cable only"); }
 void on_mode_hotspot(lv_event_t*) {
-  if (!g_last.hotspot_ready) { toast("Set up the hotspot on the setup page first", ToastKind::Warn); return; }
+  if (!g_last.hotspot_ready) { toast("Set up the hotspot in the WLAN Commander app first", ToastKind::Warn); return; }
   pick_mode("hotspot", "its own hotspot");
 }
 void on_mode_wifi(lv_event_t*) {
-  if (!g_last.wifi_ready) { toast("Add a Wi-Fi network on the setup page first", ToastKind::Warn); return; }
+  if (!g_last.wifi_ready) { toast("Set up Wi-Fi in the WLAN Commander app first", ToastKind::Warn); return; }
   pick_mode("lan_oob", "your Wi-Fi");
 }
 
 void open_setup_page(lv_event_t*);
 
 void open_mode_page(lv_event_t*) {
-  lv_obj_t* b = open_sub("Connection mode");
+  lv_obj_t* b = open_sub("Connection");
   make_label(b, &lv_font_montserrat_16, kMuted,
-             "Hotspot and Wi-Fi names and passwords are set in the WLAN Commander app, not here. Changes need a BOOT button press.");
+             "Names and passwords are set in the WLAN Commander app, not here. Switching here needs a BOOT button press.");
   const std::string& m = g_last.deployment_mode;
   make_row(b, m == "usb_ble" ? LV_SYMBOL_OK " Bluetooth and cable" : "Bluetooth and cable", on_mode_ble);
   make_label(b, &lv_font_montserrat_16, kMuted, "Wi-Fi off.");
-  std::string hs = std::string(m == "hotspot" ? LV_SYMBOL_OK " " : "") + "Own hotspot";
-  make_row(b, hs.c_str(), g_last.hotspot_ready ? on_mode_hotspot : open_setup_page);
-  if (g_last.hotspot_ready) {
-    make_label(b, &lv_font_montserrat_16, kMuted, ("Network " + g_last.ap_ssid).c_str());
-  } else {
-    make_label(b, &lv_font_montserrat_16, kWarn, "Not set up yet. Set it up in the WLAN Commander app. Tap for steps.");
-  }
-  std::string wf = std::string(m == "lan_oob" ? LV_SYMBOL_OK " " : "") + "Join Wi-Fi";
-  make_row(b, wf.c_str(), g_last.wifi_ready ? on_mode_wifi : open_setup_page);
-  if (g_last.wifi_ready) {
-    make_label(b, &lv_font_montserrat_16, kMuted, ("Network " + g_last.sta_ssid).c_str());
-  } else {
-    make_label(b, &lv_font_montserrat_16, kWarn, "Not set up yet. Set it up in the WLAN Commander app. Tap for steps.");
-  }
+  // A mode that is not set up yet is greyed out and says where the tap goes.
+  auto mode_row = [&](bool active, bool ready, const char* name, lv_event_cb_t on_ready,
+                      const std::string& ssid) {
+    std::string t = std::string(active ? LV_SYMBOL_OK " " : "") + name;
+    if (!ready) t += " " LV_SYMBOL_RIGHT;   // greyed; the note below says it is not set up
+    lv_obj_t* r = make_row(b, t.c_str(), ready ? on_ready : open_setup_page);
+    if (!ready) {
+      lv_obj_set_style_text_color(lv_obj_get_child(r, 0), kMuted, 0);
+      make_label(b, &lv_font_montserrat_16, kWarn, "Not set up. Use the app: Settings, Connection. Tap for steps.");
+    } else {
+      make_label(b, &lv_font_montserrat_16, kMuted, ("Network\n" + ssid).c_str());
+    }
+  };
+  mode_row(m == "hotspot", g_last.hotspot_ready, "Its own hotspot", on_mode_hotspot, g_last.ap_ssid);
+  mode_row(m == "lan_oob", g_last.wifi_ready, "Join your Wi-Fi", on_mode_wifi, g_last.sta_ssid);
 }
 
 // ----- More: Bluetooth range and status light (low risk) -----
@@ -1750,25 +1755,25 @@ void refresh_setup() {
              LV_SYMBOL_OK " Set up.\n\n"
              "To change the hotspot or Wi-Fi, open the WLAN Commander app, connect to this board "
              "over Bluetooth, then go to Settings, Connection.\n\n"
-             "To log in, SSH to the address on the Conn tab.");
+             "To log in, use the SSH command on the Conn tab.");
   } else {
     set_text(g_setup_text,
              "Not set up yet.\n\n"
              "1. Open the WLAN Commander app on your phone.\n"
              "2. Connect to this board over Bluetooth.\n"
-             "3. In Settings, Connection, pick its own hotspot or your Wi-Fi and enter the name and password there.\n"
-             "4. Then SSH in. The Conn tab shows the address.");
+             "3. In the app, tap Settings, then Connection. Choose Its own hotspot or Join your Wi-Fi and type the name and password.\n"
+             "4. Then log in with the SSH command on the Conn tab.");
   }
 }
 void open_setup_page(lv_event_t*) {
-  lv_obj_t* b = open_sub("Setup");
+  lv_obj_t* b = open_sub("Setup help");
   g_setup_text = make_label(b, &lv_font_montserrat_20, kText, "");
   refresh_setup();
   g_sub_refresh = refresh_setup;
   make_label(b, &lv_font_montserrat_16, kMuted, ("Board name " + g_last.hostname + "\nSerial " + g_last.serial).c_str());
   if (!g_last.provisioned) {
-    make_label(b, &lv_font_montserrat_16, kMuted, "No phone? You can also set it up from a computer.");
-    make_button(b, "Show computer setup link", on_setup_link);
+    make_label(b, &lv_font_montserrat_16, kMuted, "No phone app? Use a PC with Chrome or Edge.");
+    make_button(b, "Setup from a PC", on_setup_link);
   }
 }
 
@@ -1939,7 +1944,7 @@ void build_ui() {
   lv_obj_set_style_text_color(lv_obj_get_child(g_undo_btn, 0), kWarn, 0);
   show(g_confirm_box, false);
   g_home_state = make_label(home, &lv_font_montserrat_28, kWarn, "Starting");
-  g_home_setup_link = make_row(home, "Tap for setup steps " LV_SYMBOL_RIGHT, open_setup_page);
+  g_home_setup_link = make_row(home, "Setup steps " LV_SYMBOL_RIGHT, open_setup_page);
   lv_obj_set_style_text_color(lv_obj_get_child(g_home_setup_link, 0), kWarn, 0);
   show(g_home_setup_link, false);
   g_home_rows = make_label(home, &lv_font_montserrat_20, kText, "");
@@ -1955,7 +1960,6 @@ void build_ui() {
 
   // Conn
   style_page(conn);
-  make_label(conn, &lv_font_montserrat_20, kText, "Connections");
   make_heading(conn, "BLUETOOTH");
   g_conn_ble = make_label(conn, &lv_font_montserrat_20, kText, "");
   make_heading(conn, "USB");
@@ -1964,25 +1968,25 @@ void build_ui() {
   g_conn_net = make_label(conn, &lv_font_montserrat_20, kText, "");
   make_heading(conn, "SSH");
   g_conn_ssh = make_label(conn, &lv_font_montserrat_20, kText, "");
-  g_conn_qr_note = make_row(conn, "Not set up yet. Setup steps " LV_SYMBOL_RIGHT, open_setup_page);
+  g_conn_qr_note = make_row(conn, "Not set up. Setup steps " LV_SYMBOL_RIGHT, open_setup_page);
   lv_obj_set_style_text_color(lv_obj_get_child(g_conn_qr_note, 0), kWarn, 0);
   lv_obj_set_style_text_font(lv_obj_get_child(g_conn_qr_note, 0), &lv_font_montserrat_16, 0);
-  g_conn_ssh_qr_btn = make_button(conn, "SSH login QR", on_ssh_qr);
-  g_conn_web_qr_btn = make_button(conn, "Browser console QR", on_web_qr);
+  g_conn_ssh_qr_btn = make_button(conn, "Show SSH address", on_ssh_qr);
+  g_conn_web_qr_btn = make_button(conn, "Show web console", on_web_qr);
 
   // More
   style_page(more);
-  make_row(more, LV_SYMBOL_IMAGE "  Display and sound", open_display_page);
-  make_row(more, LV_SYMBOL_USB "  USB mode", open_usb_page);
-  make_row(more, LV_SYMBOL_WIFI "  Connection mode", open_mode_page);
-  make_row(more, LV_SYMBOL_BLUETOOTH "  Bluetooth range", open_ble_page);
-  make_row(more, LV_SYMBOL_EYE_OPEN "  Status light", open_led_page);
-  make_row(more, LV_SYMBOL_LIST "  Device info", open_info_page);
-  make_row(more, LV_SYMBOL_SETTINGS "  Setup", open_setup_page);
-  make_row(more, LV_SYMBOL_EDIT "  Calibrate touch", on_calibrate);
+  make_row(more, LV_SYMBOL_IMAGE "  Display and sound " LV_SYMBOL_RIGHT, open_display_page);
+  make_row(more, LV_SYMBOL_USB "  USB mode " LV_SYMBOL_RIGHT, open_usb_page);
+  make_row(more, LV_SYMBOL_WIFI "  Connection " LV_SYMBOL_RIGHT, open_mode_page);
+  make_row(more, LV_SYMBOL_BLUETOOTH "  Bluetooth range " LV_SYMBOL_RIGHT, open_ble_page);
+  make_row(more, LV_SYMBOL_EYE_OPEN "  Status light " LV_SYMBOL_RIGHT, open_led_page);
+  make_row(more, LV_SYMBOL_LIST "  Device info " LV_SYMBOL_RIGHT, open_info_page);
+  make_row(more, LV_SYMBOL_SETTINGS "  Setup help " LV_SYMBOL_RIGHT, open_setup_page);
+  make_row(more, LV_SYMBOL_EDIT "  Calibrate touch " LV_SYMBOL_RIGHT, on_calibrate);
   make_label(more, &lv_font_montserrat_16, kMuted,
              "If taps land in the wrong place, hold a finger on the screen for 8 seconds.");
-  make_row(more, LV_SYMBOL_REFRESH "  Restart", on_reboot);
+  make_row(more, LV_SYMBOL_REFRESH "  Restart " LV_SYMBOL_RIGHT, on_reboot);
 
   build_sub();
 
@@ -2361,9 +2365,13 @@ void update(const Snapshot& s) {
   }
 
   // Home: status
-  if (s.provisioned) {
+  const std::string home_ip = login_ip(s);
+  if (s.provisioned && !home_ip.empty()) {
     set_text(g_home_state, LV_SYMBOL_OK " Ready");
     lv_obj_set_style_text_color(g_home_state, kGood, 0);
+  } else if (s.provisioned) {
+    set_text(g_home_state, LV_SYMBOL_WARNING " No address yet");
+    lv_obj_set_style_text_color(g_home_state, kWarn, 0);
   } else {
     set_text(g_home_state, LV_SYMBOL_WARNING " Not set up");
     lv_obj_set_style_text_color(g_home_state, kWarn, 0);
@@ -2371,9 +2379,11 @@ void update(const Snapshot& s) {
   show(g_home_setup_link, !s.provisioned);
   size_t online = 0;
   for (const auto& p : s.ports) online += p.online ? 1 : 0;
-  snprintf(buf, sizeof(buf), "Ports online: %u of %u\nUSB: %s\nMode: %s\nSecurity: %s",
+  snprintf(buf, sizeof(buf), "Ports online: %u of %u\nUSB: %s\nMode: %s\nLogin: %s%s%s",
            (unsigned)online, (unsigned)s.ports.size(), usb_role_text(s.usb_role).c_str(),
-           mode_text(s.deployment_mode).c_str(), s.security_tier == "gobag_rescue" ? "rescue" : "keys only");
+           mode_text(s.deployment_mode).c_str(),
+           s.security_tier == "gobag_rescue" ? "SSH key or password" : "SSH key only",
+           home_ip.empty() ? "" : "\nSSH at ", home_ip.c_str());
   set_text(g_home_rows, buf);
 
   // Ports
@@ -2382,15 +2392,36 @@ void update(const Snapshot& s) {
   // Conn (public information only)
   set_text(g_conn_ble, (s.hostname.empty() ? std::string("on") : s.hostname) + (s.ble_long_range ? "\nlong range" : ""));
   set_text(g_conn_usb, usb_role_text(s.usb_role) + (s.usb_ip.empty() ? "" : "\n" + s.usb_ip));
-  if (s.deployment_mode == "hotspot") {
-    set_text(g_conn_net, "Hotspot " + s.ap_ssid + (s.active_ip.empty() ? "" : "\n" + s.active_ip));
-  } else if (s.deployment_mode == "lan_oob") {
-    set_text(g_conn_net, s.sta_ssid + (s.active_ip.empty() ? "\nconnecting..." : "\n" + s.active_ip));
+  static uint32_t wifi_wait_since = 0;   // when the board started waiting for a Wi-Fi address
+  if (s.deployment_mode == "lan_oob" && s.active_ip.empty()) {
+    if (!wifi_wait_since) wifi_wait_since = millis() ? millis() : 1;
   } else {
-    set_text(g_conn_net, "off");
+    wifi_wait_since = 0;
+  }
+  if (s.deployment_mode == "hotspot") {
+    set_text(g_conn_net, "Hotspot\n" + s.ap_ssid + (s.active_ip.empty() ? "\nStarting..." : "\n" + s.active_ip));
+  } else if (s.deployment_mode == "lan_oob") {
+    if (!s.active_ip.empty()) {
+      set_text(g_conn_net, s.sta_ssid + "\n" + s.active_ip);
+    } else if (millis() - wifi_wait_since > 30000) {
+      set_text(g_conn_net, s.sta_ssid + "\nCan't connect. Check the Wi-Fi name and password in the app.");
+    } else {
+      set_text(g_conn_net, s.sta_ssid + "\nConnecting...");
+    }
+  } else {
+    set_text(g_conn_net, "Wi-Fi is off. Choose a mode in More, Connection.");
   }
   if (s.provisioned) {
-    snprintf(buf, sizeof(buf), "Port %u\nKey fingerprint\n%s", (unsigned)s.ssh_port, short_fp(s.ssh_fingerprint).c_str());
+    const std::string ip = login_ip(s);
+    if (ip.empty()) {
+      snprintf(buf, sizeof(buf), "No address yet.\nSSH needs Wi-Fi or USB.");
+    } else if (s.ssh_port == 22) {
+      snprintf(buf, sizeof(buf), "Log in with:\nssh admin@%s\n\nKey check (first login)\n%s",
+               ip.c_str(), short_fp(s.ssh_fingerprint).c_str());
+    } else {
+      snprintf(buf, sizeof(buf), "Log in with:\nssh admin@%s -p %u\n\nKey check (first login)\n%s",
+               ip.c_str(), (unsigned)s.ssh_port, short_fp(s.ssh_fingerprint).c_str());
+    }
     set_text(g_conn_ssh, buf);
   } else {
     set_text(g_conn_ssh, "Off until set up");
