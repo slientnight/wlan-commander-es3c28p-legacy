@@ -459,7 +459,9 @@ def build_back():
     lid = lid + box(mx0 - 1.2, mx0, my0, my1, LID_T - 0.01, pcb_top + 1.0)              # side walls (low)
     lid = lid + box(mx1, mx1 + 1.2, my0, my1, LID_T - 0.01, pcb_top + 1.0)
     for sx in (-1, 1):
-        lid = lid + box(sx * (MOD_W / 2 - 3.0) - 3.0, sx * (MOD_W / 2 - 3.0) + 3.0, my0, my1, LID_T - 0.01, pcb_bot)
+        # support pad runs right out to the side wall (no slot between them)
+        lid = lid + box(sx * (MOD_W / 2 - 3.0) - 3.0 - (0.31 if sx < 0 else 0), sx * (MOD_W / 2 - 3.0) + 3.0 + (0.31 if sx > 0 else 0),
+                        my0, my1, LID_T - 0.01, pcb_bot)
     # heat-set insert posts for the module's two mounting holes (header end corners, from the photo)
     for sx in (-1, 1):
         px, py = sx * (MOD_W / 2 - MOD_HOLE_EDGE), my0 + 0.2 + MOD_HOLE_EDGE
